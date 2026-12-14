@@ -129,6 +129,7 @@ details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;fo
 .sp .g{transition:transform var(--sd,.45s) cubic-bezier(.4,.1,.3,1);transform-box:view-box}.sp .bl{transition:transform var(--sd,.45s) ease-in-out;transform-box:view-box}
 .sp text{font:700 11px Oswald,sans-serif;fill:#fff;paint-order:stroke;stroke:#0008;stroke-width:3px}
 #lban{z-index:5}
+.mgsc{position:absolute;left:3%;top:3%;width:94%;height:52%;border-radius:10px;background:linear-gradient(#3d8f48,#2c7535);pointer-events:none}.mgsc .g{transition:transform var(--sd,.3s) cubic-bezier(.4,.1,.3,1);transform-box:view-box}.mgsc .bl{transition:transform var(--sd,.3s) ease-in-out;transform-box:view-box}.mgsc text{font:700 12px Oswald,sans-serif;fill:#fff;paint-order:stroke;stroke:#0008;stroke-width:3px}
 #lban{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);font:700 clamp(20px,5vw,34px) Oswald,sans-serif;color:#fff;background:#000a;padding:4px 14px;border-radius:8px;opacity:0;pointer-events:none;white-space:nowrap}
 #lban.go{animation:ban 1.3s ease}#lban.yc{background:#e6b800;color:#111}#lban.try{background:var(--acc);color:#111}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%,70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}
@@ -772,24 +773,24 @@ function mgStop(){if(MG){cancelAnimationFrame(MG.raf);clearTimeout(MG.to);MG.dea
 function mgDone(q){const g=mgStop();if(g&&g.cb)g.cb(q)}
 function mgMsg(t){const e=$('#mgmsg');if(e)e.textContent=t}
 function mgPanel(title,inner,hint){return `<div class="mg"><h3>${esc(title)}</h3><p class="mgbig" id="mgmsg">${esc(hint)}</p><div id="mgz" class="mgz">${inner}</div><div class="row"><button data-act="mgauto">Let the players get on with it</button><button data-act="mgoff">Turn mini-games off</button></div></div>`}
-function startMini(type,info,cb){clearTimeout(live.to);live.pause=1;const my=mySd(),m=live.mine,op=my===m.H?m.A:m.H;
+function startMini(type,info,cb){clearTimeout(live.to);live.pause=1;{const o=$('.lp .sp');if(o)o.remove()}anClear();const my=mySd(),m=live.mine,op=my===m.H?m.A:m.H;
  MG={type,info,cb,ph:0,t0:performance.now(),my,op};const g=MG;{const bx=$('#lctl')&&$('#lctl').closest('.box');if(bx)bx.classList.add('panel')}setTimeout(()=>{const c=$('#lctl');if(c){c.scrollIntoView({block:'end'});const ov=c.closest('.ov');if(ov)ov.scrollTop+=40}},60);if(MGX[type]){MGX[type](g,info);return}
  if(type==='kick'){const d=info.dist,w=clamp(30-(d-22)*.45+(my.kick-70)*.35,11,34),off=info.side==='left'?-8:info.side==='right'?8:0,c=50+off;g.z=[c-w/2,c+w/2];g.req=clamp(30+(d-22)*1.7,30,80);g.sp=2+d/28;
-  $('#lctl').innerHTML=mgPanel(`Kick at goal: ${d} metres${info.side==='centre'?', in front':', '+info.side+' of the posts'}. Kicker: ${sur(my.ps[9])}`,
+  $('#lctl').innerHTML=mgPanel(`${info.conv?'Try! Now the conversion':'Kick at goal'}: ${d} metres${info.side==='centre'?', in front':', '+info.side+' of the posts'}. Kicker: ${sur(my.ps[9])}`,
   `<i class="up" style="left:${g.z[0]}%"></i><i class="up" style="left:${g.z[1]}%"></i><i class="bar" style="left:${g.z[0]}%;width:${g.z[1]-g.z[0]}%"></i><div class="track"><i class="zone" style="left:${g.z[0]}%;width:${g.z[1]-g.z[0]}%"></i><i class="mk" id="mgmk"></i></div><div class="pow"><i class="pz" style="bottom:${g.req}%;top:0"></i><i class="pf" id="mgpf"></i></div><i class="kball" id="mgball"></i>`,'Tap to aim. Stop the yellow marker in the green.');
   g.tap=t=>{if(g.ph===0){g.ax=g.x;g.ph=1;g.t1=t;mgMsg('Now tap to set the power. Stop it in the green.')}else if(g.ph===1){g.pw=g.pv;g.ph=2;const inA=g.ax>=g.z[0]&&g.ax<=g.z[1],inP=g.pw>=g.req,ok=inA&&inP;const b=$('#mgball');if(b){b.style.left=g.ax+'%';b.style.bottom=(inP?78:40)+'%';b.style.transform='scale(.45)'}
-   mgMsg(ok?'It is over! Three points.':!inP?'Short! It drops under the bar.':'Wide! It drifts past the post.');g.to=setTimeout(()=>mgDone(ok?1:0),1300)}};
+   mgMsg(ok?(info.conv?'Over! Two more points.':'It is over! Three points.'):!inP?'Short! It drops under the bar.':'Wide! It drifts past the post.');g.to=setTimeout(()=>mgDone(ok?1:0),1300)}};
   const loop=t=>{if(g.dead)return;const e=(t-g.t0)/1000;if(g.ph===0){g.x=50+46*Math.sin(e*g.sp);const k=$('#mgmk');if(k)k.style.left=(4+g.x*.92)+'%'}else if(g.ph===1){const e2=(t-g.t1)/1000;g.pv=50-50*Math.cos(e2*3.4);const f=$('#mgpf');if(f)f.style.height=g.pv+'%'}g.raf=requestAnimationFrame(loop)};g.raf=requestAnimationFrame(loop)}
  else if(type==='scrum'){const us=info.put==='us';g.pos=50;g.rate=2.4*clamp(my.pack/op.pack,.8,1.25);g.drain=7.5*clamp(op.pack/my.pack,.8,1.25);g.tSet=performance.now()+1700+R()*1100;
-  $('#lctl').innerHTML=mgPanel(us?'Scrum, your put-in':`Scrum, ${op.t.n} put-in`,`<div class="call" id="mgcall">Crouch</div><div class="tug"><i id="mgtug" style="width:50%"></i><b></b></div><div class="tl"><span>${esc(my.t.n)}</span><span>${esc(op.t.n)}</span></div>`,'Wait for SET, then tap. Too early is a free kick against you.');
+  $('#lctl').innerHTML=mgPanel(us?'Scrum, your put-in':`Scrum, ${op.t.n} put-in`,`<div class="call" id="mgcall" style="display:none">Crouch</div>${mgScrumSVG(g)}<div class="tug"><i id="mgtug" style="width:50%"></i><b></b></div><div class="tl"><span>${esc(my.t.n)}</span><span>${esc(op.t.n)}</span></div>`,'Wait for SET, then tap. Too early is a free kick against you.');
   g.tap=t=>{if(g.ph===0){if(t<g.tSet){g.ph=3;mgMsg('Too early! Free kick to '+op.t.n+'.');const c=$('#mgcall');if(c)c.textContent='Free kick';g.to=setTimeout(()=>mgDone(.05),1300);return}const rt=t-g.tSet;g.pos+=clamp(14-rt/40,0,14);g.ph=1;g.t1=t;g.lt=t;mgMsg('Drive! Tap as fast as you can.')}else if(g.ph===1)g.pos+=g.rate};
   const loop=t=>{if(g.dead)return;const c=$('#mgcall');if(g.ph===0){const e=t-g.t0;if(c){if(t>=g.tSet){c.textContent='SET!';c.className='call go';if(t-g.tSet>700){g.ph=1;g.t1=t;g.lt=t;mgMsg('Slow off the mark. Tap to drive!')}}else c.textContent=e<850?'Crouch':'Bind'}}
    else if(g.ph===1){const dt=(t-g.lt)/1000;g.lt=t;g.pos=clamp(g.pos-dt*g.drain,0,100);const left=3-(t-g.t1)/1000;if(c){c.className='call';c.textContent=left>0?left.toFixed(1):'Hold!'}if(left<=0){g.ph=2;const q=g.pos/100;mgMsg(q>.6?'Your pack marches them backwards!':q<.4?'Your scrum is going backwards!':'Solid. The ball comes out clean.');g.to=setTimeout(()=>mgDone(q),1200)}}
-   const u=$('#mgtug');if(u)u.style.width=g.pos+'%';g.raf=requestAnimationFrame(loop)};g.raf=requestAnimationFrame(loop)}
+   mgScrumTick(g,t);const u=$('#mgtug');if(u)u.style.width=g.pos+'%';g.raf=requestAnimationFrame(loop)};g.raf=requestAnimationFrame(loop)}
  else if(type==='lineout'){const ct=R()<clamp(.45+(op.pack-my.pack)/40,.2,.75);g.ct=ct?wpick(['front','middle','back'],k=>k==='middle'?2:1):null;
-  $('#lctl').innerHTML=mgPanel(`Lineout, your throw. Hooker: ${sur(my.ps[1])}`,`<span class="jm" style="left:30%">🙋<small>Front</small></span><span class="jm" style="left:50%">🙋<small>Middle</small></span><span class="jm" style="left:70%">🙋<small>Back</small></span><div class="track"><i class="zone" id="mgzone" style="left:40%;width:20%"></i><i class="mk" id="mgmk"></i></div>`,'Pick your jumper.').replace('<div class="row"><button data-act="mgauto">',`<div class="mgpick"><button data-mglo="front">Front</button><button data-mglo="middle">Middle</button><button data-mglo="back">Back</button></div><div class="row" style="margin-top:8px"><button data-act="mgauto">`);
-  g.pick=k=>{if(g.ph!==0)return;g.k=k;g.con=g.ct===k;const w=g.con?12:24;g.z=[50-w/2,50+w/2];const z=$('#mgzone');if(z){z.style.left=g.z[0]+'%';z.style.width=w+'%'}g.ph=1;g.t1=performance.now();const pk=document.querySelector('.mgpick');if(pk)pk.remove();mgMsg(g.con?op.t.n+' are competing for this one! Tap to throw, dead centre.':'Tap to throw. Stop the marker in the green.')};
-  g.tap=t=>{if(g.ph!==1)return;g.ph=2;const x=g.x,inZ=x>=g.z[0]&&x<=g.z[1],near=Math.abs(x-50)<=g.z[1]-50+8;const q=inZ?(g.con?.8:1):near?.45:.1;mgMsg(q>=.8?'Clean catch'+(g.con?' under pressure':'')+'!':q>=.45?'Scrappy, but you keep it.':'Not straight! Scrum to '+op.t.n+'.');g.to=setTimeout(()=>mgDone(q),1200)};
+  $('#lctl').innerHTML=mgPanel(`Lineout, your throw. Hooker: ${sur(my.ps[1])}`,`${mgLineSVG(g)}<div class="track"><i class="zone" id="mgzone" style="left:40%;width:20%"></i><i class="mk" id="mgmk"></i></div>`,'Pick your jumper.').replace('<div class="row"><button data-act="mgauto">',`<div class="mgpick"><button data-mglo="front">Front</button><button data-mglo="middle">Middle</button><button data-mglo="back">Back</button></div><div class="row" style="margin-top:8px"><button data-act="mgauto">`);
+  g.pick=k=>{if(g.ph!==0)return;g.k=k;g.con=g.ct===k;const w=g.con?12:24;g.z=[50-w/2,50+w/2];const z=$('#mgzone');if(z){z.style.left=g.z[0]+'%';z.style.width=w+'%'}g.ph=1;g.t1=performance.now();const pk=document.querySelector('.mgpick');if(pk)pk.remove();mgLinePick(g);mgMsg(g.con?op.t.n+' are competing for this one! Tap to throw, dead centre.':'Tap to throw. Stop the marker in the green.')};
+  g.tap=t=>{if(g.ph!==1)return;g.ph=2;const x=g.x,inZ=x>=g.z[0]&&x<=g.z[1],near=Math.abs(x-50)<=g.z[1]-50+8;const q=inZ?(g.con?.8:1):near?.45:.1;mgLineThrow(g,q);mgMsg(q>=.8?'Clean catch'+(g.con?' under pressure':'')+'!':q>=.45?'Scrappy, but you keep it.':'Not straight! Scrum to '+op.t.n+'.');g.to=setTimeout(()=>mgDone(q),1200)};
   const loop=t=>{if(g.dead)return;if(g.ph===1){const e=(t-g.t1)/1000;g.x=50+46*Math.sin(e*2.8);const k=$('#mgmk');if(k)k.style.left=(4+g.x*.92)+'%'}g.raf=requestAnimationFrame(loop)};g.raf=requestAnimationFrame(loop)}}
 function mgResume(){live.pause=0;$('#lctl').innerHTML=lctl();ctlDone();tick()}
 // ---------- more mini-games: breakdown steal, try-saving tackle, drop goal, restart catch, line break, maul drive
@@ -811,8 +812,35 @@ const MGX={
  restart:(g,i)=>mgTime(g,{title:`Kick-off coming your way. Catcher: ${i.who}`,icon:'🙌',hint:'Tap in the green to take the catch.',w:[20],sp:2.7,after:h=>[h[0],h[0]>=1?'Safe hands!':h[0]>0?'Juggled, but held.':'Knocked on!']}),
  sidestep:(g,i)=>mgTime(g,{title:`${i.who} has space. Beat three defenders`,icon:'💨',hint:'Tap in the green to step each defender.',w:[20,15,11],sp:3.4,after:h=>{const s=h.reduce((a,b)=>a+b,0);return [s/3,s>=3?'Through them all!':s>=2?'Into the 22!':'Tackled.']}}),
  maul:(g)=>mgMash(g,{title:'Driving maul, ten metres out',icon:'Drive!',hint:'Tap as fast as you can for three seconds.',rate:2.3*clamp(g.my.pack/g.op.pack,.8,1.25),drain:7*clamp(g.op.pack/g.my.pack,.8,1.25)})};
+
+// ---- Mini-game scenes: the scrum and lineout close-ups move as you tap ----
+function kitC(t){return [t.c1||'#c00',t.c2&&t.c2.toLowerCase()!==String(t.c1).toLowerCase()?t.c2:'#fff']}
+function mBall(x,y,ms){const b=document.getElementById('mb');if(!b)return;b.style.setProperty('--sd',Math.round(ms)+'ms');b.style.transform=`translate(${x}px,${y}px)`}
+function mgScrumSVG(g){const [a1,a2]=kitC(g.my.t),[b1,b2]=kitC(g.op.t),rows=[[139,[-4,0,4]],[117,[-2,2]],[95,[-4,0,4]]];
+ const pack=(side,c1,c2)=>{let h='';for(const [x,ys] of rows)for(const dy of ys){const sc=1+dy*.03;h+=`<g transform="translate(${side?300-x:x} ${74+dy}) scale(${(side?-1:1)*sc} ${sc})" opacity="${dy<0?.85:1}">${spBent(c1,c2)}</g>`}return h};
+ const [f1,f2]=g.info.put==='us'?[a1,a2]:[b1,b2];
+ return `<svg class="mgsc" viewBox="55 26 190 74" preserveAspectRatio="xMidYMid meet"><path d="M0 74H300" stroke="#fff3"/><g class="g" id="mL" style="transform:translate(-14px,0px)">${pack(0,a1,a2)}</g><g class="g" id="mR" style="transform:translate(14px,0px)">${pack(1,b1,b2)}</g>${spG('m9',150,96,spStand(f1,f2),1)}<ellipse class="bl" id="mb" rx="3.6" ry="2.6" fill="#f2e3c6" stroke="#5a3b1a" stroke-width=".8" style="transform:translate(145px,70px)"/><text id="mt" x="150" y="38" text-anchor="middle">Crouch</text></svg>`}
+function mgScrumTick(g,t){const c=$('#mgcall'),tx=$('#mt');if(tx&&c&&g.ph!==3&&tx.textContent!==c.textContent)tx.textContent=c.textContent;
+ if(g.ph===0){const st=t>=g.tSet?'set':(t-g.t0)<850?'crouch':'bind';if(st!==g.sst){g.sst=st;if(st==='bind'){spMv('mL',-8,1,250);spMv('mR',8,1,250)}else if(st==='set'){spMv('mL',-6,0,120);spMv('mR',6,0,120)}}}
+ else if(g.ph===1){if(!g.eng){g.eng=1;spMv('mL',0,0,140);spMv('mR',0,0,140);spMv('m9',-4,0,150);mBall(150,72,260)}else{const dx=(g.pos-50)*.45;spMv('mL',dx,0,120);spMv('mR',dx,0,120)}}
+ else if(g.ph===2&&!g.fin){g.fin=1;const q=g.pos/100;
+  if(q<.4){spMv('mL',-26,9,450);spMv('mR',-20,0,450);mBall(124,72,450)}else{const dx=q>.6?22:(g.pos-50)*.45;spMv('mL',dx,0,450);spMv('mR',dx,q>.6?8:0,450);mBall(97+dx,72,450);setTimeout(()=>{spMv('m9',-55+dx,0,450);mBall(95+dx,60,450)},450)}}
+ else if(g.ph===3&&!g.fin){g.fin=1;spMv('mL',9,5,200);spMv('mR',3,0,200);if(tx)tx.textContent='Free kick against you'}}
+const LX=[66,90,114,138,162,186,210],LJ={front:1,middle:3,back:5};
+function mgLineSVG(g){const [a1,a2]=kitC(g.my.t),[b1,b2]=kitC(g.op.t);let sv='';
+ LX.forEach((x,i)=>sv+=spG('mo'+i,x+7,84,i%2?spUp(b1,b2):spStand(b1,b2),.9));LX.forEach((x,i)=>sv+=spG('mh'+i,x,94,i%2?spUp(a1,a2):spStand(a1,a2),1));
+ sv+=spG('mth',24,94,spUp(a1,a2),1);
+ return `<svg class="mgsc" viewBox="4 6 228 94" preserveAspectRatio="xMidYMid meet"><path d="M0 74H300" stroke="#fff3"/>${sv}<ellipse class="bl" id="mb" rx="3.6" ry="2.6" fill="#f2e3c6" stroke="#5a3b1a" stroke-width=".8" style="transform:translate(24px,50px)"/><text id="mt" x="118" y="18" text-anchor="middle">Pick your jumper</text></svg>`}
+function mgLinePick(g){const i=LJ[g.k],tx=$('#mt');if(tx)tx.textContent='Called to the '+g.k+(g.con?'. They are contesting!':'');spMv('mh'+(i-1),5,0,250);spMv('mh'+(i+1),-5,0,250);if(g.con)spMv('mo'+i,0,-4,250);spMv('mth',0,-2,250)}
+function mgLineThrow(g,q){const i=LJ[g.k],jx=LX[i],tx=$('#mt');spMv('mh'+i,0,-24,320);spMv('mh'+(i-1),9,-4,320);spMv('mh'+(i+1),-9,-4,320);if(g.con)spMv('mo'+i,0,q>=.8?-17:-26,340);
+ mBall((24+jx)/2,4,330);
+ setTimeout(()=>{if(q>=.45)mBall(jx,q>=.8?30:34,330);else mBall(jx+4,80,330)},330);
+ setTimeout(()=>{if(tx)tx.textContent=q>=.8?'Caught!':q>=.45?'Juggled... and held':'Not straight!';if(q>=.45&&q<.8)mBall(jx+2,40,200)},700);
+ setTimeout(()=>{spMv('mh'+i,0,0,350);if(g.con)spMv('mo'+i,0,0,350);spMv('mh'+(i-1),5,0,350);spMv('mh'+(i+1),-5,0,350);if(q>=.45)mBall(jx-3,60,350)},950)}
+function convKick(side,txt,m,sc,push){const k=side.ps[9],dist=rnd(22,42),sd=pick(['left','right','left','right','centre']);
+ startMini('kick',{dist,side:sd,conv:1},q=>{if(q==null)q=R()<clamp(.55+(side.kick-70)/60,.3,.9)?1:0;if(q>=1){sc(side,2,0);m.pts.set(k,(m.pts.get(k)||0)+2);txt+=' '+sur(k)+' converts.'}else txt+=' '+sur(k)+' misses the conversion.';push('try',txt,side);mgResume()})}
 function miniMore(type,c){const {m,my,op,min,sc,push,pen}=c;
- const tryF=(side,p,txt)=>{const k=side.ps[9];sc(side,5,1);m.pts.set(p,(m.pts.get(p)||0)+5);m.imp.set(p,(m.imp.get(p)||0)+3);m.tr.set(p,(m.tr.get(p)||0)+1);if(R()<clamp(.55+(side.kick-70)/60,.3,.9)){sc(side,2,0);m.pts.set(k,(m.pts.get(k)||0)+2);txt+=' '+sur(k)+' converts.'}else txt+=' '+sur(k)+' misses the conversion.';push('try',txt,side)};
+ let cv=null;const tryF=(side,p,txt)=>{const k=side.ps[9];sc(side,5,1);m.pts.set(p,(m.pts.get(p)||0)+5);m.imp.set(p,(m.imp.get(p)||0)+3);m.tr.set(p,(m.tr.get(p)||0)+1);if(side===my){cv=txt;return}if(R()<clamp(.55+(side.kick-70)/60,.3,.9)){sc(side,2,0);m.pts.set(k,(m.pts.get(k)||0)+2);txt+=' '+sur(k)+' converts.'}else txt+=' '+sur(k)+' misses the conversion.';push('try',txt,side)};
  const imp=(p,v)=>m.imp.set(p,(m.imp.get(p)||0)+v);
  const fwd=s=>wpick(s.ps.slice(0,8),(q,i)=>[1,3,1,1,1,1.5,1.5,2][i]*q.ovr),bk=s=>pick(s.ps.slice(9,15)),dist=rnd(28,40);
  const who={jackal:sur(my.ps[6]),tackle:sur(bk(op)),drop:sur(my.ps[9]),restart:sur(pick([my.ps[4],my.ps[5]])),sidestep:sur(bk(my))}[type]||'';
@@ -824,7 +852,7 @@ function miniMore(type,c){const {m,my,op,min,sc,push,pen}=c;
   else if(type==='restart'){if(q>=.5){push('fl','Clean catch from the restart, and '+my.t.n+' clear their lines.',my)}else if(R()<.35)pen(op,'Knock-on from the kick-off. '+op.t.n+' win the scrum penalty and {k} kicks it.');else push('fl','Knock-on from the kick-off. Scrum to '+op.t.n+'.',op)}
   else if(type==='sidestep'){const p=bk(my);if(q>=1)tryF(my,p,p.n+' steps three defenders and scores a wonderful try!');else if(q>=.6){if(R()<.5)pen(my,p.n+' breaks into the 22, they infringe, and {k} kicks the penalty.');else push('fl',p.n+' makes a big break but the support is not there.',my)}else push('fl',p.n+' is tackled after a half-break.',my)}
   else if(type==='maul'){if(q>.65)(()=>{const p=fwd(my);tryF(my,p,'The maul drives over and '+p.n+' touches down!')})();else if(q>=.45){if(R()<.5)pen(my,'They collapse the maul, and {k} kicks the penalty.');else push('fl','The maul makes ground but is held up.',my)}else push('fl','The maul is stopped and '+op.t.n+' win the turnover.',op)}
-  mgResume()})}
+  if(cv)convKick(my,cv,m,sc,push);else mgResume()})}
 
 function miniEvent(){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,us=my===m.H,min=clamp(m.seg*5+rnd(1,4),1,80);
  const sc=(side,pt,tr)=>{if(side===m.H){m.hs+=pt;m.ht+=tr}else{m.as+=pt;m.at+=tr}};
@@ -839,10 +867,10 @@ function miniEvent(){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,us=my===m.H
    if(q>.6){if(R()<.55)pen(my,'Scrum penalty, and {k} kicks the three points.');else push('fl','Scrum penalty to '+my.t.n+'. They kick to the corner.',my)}
    else if(q<.4){if(R()<.55)pen(op,'Scrum penalty to '+op.t.n+', and {k} kicks the goal.');else push('fl',op.t.n+' win a scrum penalty and clear their lines.',op)}
    else push('fl','A solid scrum. '+(put==='us'?my.t.n:op.t.n)+' keep the ball.',put==='us'?my:op);mgResume()})}
- else{startMini('lineout',{},q=>{if(q==null)q=R()<.85?1:.1;const dp=my.pack-op.pack;
-   if(q>=.8&&R()<clamp(.35+dp/40,.15,.6)){const p=wpick(my.ps.slice(0,8),(x,i)=>[1,3,1,1,1,1.5,1.5,2][i]*x.ovr),k=my.ps[9];sc(my,5,1);m.pts.set(p,(m.pts.get(p)||0)+5);m.imp.set(p,(m.imp.get(p)||0)+3);m.tr.set(p,(m.tr.get(p)||0)+1);let t='Clean catch, the maul drives on and '+p.n+' scores!';if(R()<clamp(.55+(my.kick-70)/60,.3,.9)){sc(my,2,0);m.pts.set(k,(m.pts.get(k)||0)+2);t+=' '+sur(k)+' converts.'}else t+=' '+sur(k)+' misses the conversion.';push('try',t,my)}
+ else{let cvL=null;startMini('lineout',{},q=>{if(q==null)q=R()<.85?1:.1;const dp=my.pack-op.pack;
+   if(q>=.8&&R()<clamp(.35+dp/40,.15,.6)){const p=wpick(my.ps.slice(0,8),(x,i)=>[1,3,1,1,1,1.5,1.5,2][i]*x.ovr),k=my.ps[9];sc(my,5,1);m.pts.set(p,(m.pts.get(p)||0)+5);m.imp.set(p,(m.imp.get(p)||0)+3);m.tr.set(p,(m.tr.get(p)||0)+1);cvL='Clean catch, the maul drives on and '+p.n+' scores!'}
    else if(q>=.45)push('fl',my.t.n+' win their lineout and build phases.',my);
-   else push('fl','The throw is not straight. Scrum to '+op.t.n+'.',my);mgResume()})}}
+   else push('fl','The throw is not straight. Scrum to '+op.t.n+'.',my);if(cvL)convKick(my,cvL,m,sc,push);else mgResume()})}}
 
 let commPref='full';try{commPref=localStorage.getItem('rugbymgr.comm')||'full'}catch(e){}
 const WEATHER=['A crisp, dry afternoon','Rain is sweeping across the ground','A strong wind is blowing end to end','Perfect conditions for running rugby','It is cold and grey','The floodlights are on and the pitch is slick'];
