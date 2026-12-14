@@ -525,7 +525,7 @@ function vSquad(){const t=me();const xs=new Set(S.xv);const order=Object.keys(GR
  ${pl.map(p=>`<tr><td><b>${esc(p.n)}</b>${p.gen?' <span class="pill">Stand-in</span>':''}${p.ac?' <span class="pill">Academy</span>':''}</td><td>${posN(p)}</td><td>${p.ea||p.gen?'~':''}${p.age}</td><td>${p.ovr}${p.s0!=null&&p.ovr!==p.s0?` <small class="${p.ovr>p.s0?'gu':'gd'}">${p.ovr>p.s0?'▲':'▼'}${Math.abs(p.ovr-p.s0)}</small>`:''}${p.age<=23?' '+stars(p):''}</td>
  <td><div class="row"><div class="bar"><i class="${p.fit<70?'low':''}" style="width:${p.fit}%"></i></div>${p.fit}</div></td>
  <td>${morUI(p)}</td><td>${p.inj?`<span class="pill i">${esc(p.injT?p.injT.replace(/^an? /,''):'Injured')}, ${p.inj} wk</span>`:xs.has(p.id)?`<span class="pill s">Starting ${S.xv.indexOf(p.id)+1}</span>`:'<span class="pill">Bench</span>'}</td>
- <td>${p.con==null?'-':`${money(p.w)} a year, ${p.con<=1?'<b>ends this summer</b>':p.con+' seasons'}${p.con<=1?`<br><button data-renew="${p.id}">Renew for ${p.age>=31?1:3} more, ${money(askWage(p))} a year</button>`:''}`}</td><td>${money(value(p))}</td><td><button data-sell="${p.id}" ${t.pl.length<=23?'disabled':''}>Sell ${money(Math.round(value(p)*.8))}</button></td></tr>`).join('')}
+ <td>${p.con==null?'-':`${money(p.w)} a year, ${p.con<=1?'<b>ends this summer</b>':p.con+' seasons'}${p.rc?'<br><span class="mut">Release clause '+money(p.rc)+'</span>':''}${p.prom?'<br><span class="mut">Promised '+(p.prom==='star'?'key player':'first choice')+' role</span>':''}${p.con<=1?`<br><button data-renew="${p.id}">Open contract talks (asking about ${money(askWage(p))} a year)</button>`:''}`}</td><td>${money(value(p))}</td><td><button data-sell="${p.id}" ${t.pl.length<=23?'disabled':''}>Sell ${money(Math.round(value(p)*.8))}</button></td></tr>`).join('')}
  </tbody></table></div>`}
 
 function vTable(){const lg=viewLg||myLg(),T=table(lg),z=zones(lg);
@@ -583,16 +583,57 @@ function vMarket(){up4();const f=S.tf,full=me().pl.length>=70,views={search:'Sea
 function tView(id){const r=allPlayers().find(([p])=>p.id===id);if(!r)return;const [p,t]=r,fee=t?askFee(p,t):0,w=t?askWage(p):Math.round(askWage(p)*1.1/5)*5,no=t?willing(p,t):'',full=me().pl.length>=70;
  const loanable=t&&!starters(t).has(p.id)&&t.pl.length>26,lf=Math.round(value(p)*.12/10)*10;S.neg={id,fee,w};
  $('#ov').innerHTML=`<div class="ov" data-close="1"><div class="box"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(p.n)}</h2><span class="big">${p.ovr}</span></div>
- <p class="mut">${posN(p)}, age ${p.age}${p.caps?', '+p.caps+' caps':''}. ${t?esc(t.n)+', '+esc(LG[t.lg].n):'Free agent'}. ${p.pot-p.ovr>=6?'Scouts say they have a high ceiling. ':''}Value ${money(value(p))}.</p>
+ <p class="mut">${posN(p)}, age ${p.age}${p.caps?', '+p.caps+' caps':''}. ${t?esc(t.n)+', '+esc(LG[t.lg].n):'Free agent'}. ${p.pot-p.ovr>=6?'Scouts say they have a high ceiling. ':''}Value ${money(value(p))}.</p><p class="mut" style="margin-top:-6px">Agent: ${esc(agentOf(p).n)} (${AGS[agentOf(p).st].n.toLowerCase()}). ${rcOf(p)?'<b>Release clause '+money(rcOf(p))+'</b>: bid that and their club must accept.':'No release clause.'}</p>
  ${p.st&&p.st.a?`<p class="mut">This season: ${p.st.a} games, ${p.st.t} tries, ${p.st.p} points.</p>`:''}
  ${no?`<p><b>${esc(p.n)} ${esc(no)}.</b></p>`:full?'<p><b>Your squad is full.</b></p>':t?`<h3>Make a bid</h3><p class="mut" style="margin:4px 0 8px">${esc(t.n)} value them at about ${money(fee)}. They want ${money(w)} a year in wages.</p>
  <div class="row"><label>Your offer (£k) <input type="number" id="bidv" value="${fee}" min="0" step="10" style="width:110px"></label><label>Contract <select id="bidy"><option value="2">2 years</option><option value="3" selected>3 years</option><option value="4">4 years</option></select></label><button class="go" data-act="bid">Submit bid</button></div>
  ${loanable?`<p style="margin-top:12px"><button data-act="loanin">Loan until the summer: ${money(lf)} fee, you pay half the wage</button></p>`:''}`:
  `<h3>Sign on a free transfer</h3><p class="mut">No fee. They want ${money(w)} a year.</p><div class="row"><label>Contract <select id="bidy"><option value="1">1 year</option><option value="2" selected>2 years</option><option value="3">3 years</option></select></label><button class="go" data-act="fasign">Sign ${esc(sur(p))}</button></div>`}
  <p id="negmsg" style="font-weight:600"></p><div class="row"><button data-short="${p.id}">${S.short.includes(p.id)?'Remove from shortlist':'Add to shortlist'}</button><button data-close="1">Close</button></div></div></div>`}
+
+// ---- Agents, release clauses and contract talks ----
+const AGN=['Kestrel Sports','Halfway Line Agency','Oakridge Talent','Greystone Sports Group','Blindside Management','Tight Five Partners','Northgate Athletes','Silverfern Sports','Lionsgate Rugby Agency','Crossbar Representation','Harbour Sports','Twenty-Two Management'];
+const AGS={greedy:{n:'Greedy',d:'pushes for top wages and a big agent fee',m:1.15,f:.12,pat:4},fair:{n:'Fair',d:'wants a fair deal and is patient',m:1,f:.06,pat:5},tough:{n:'Tough',d:'haggles hard and walks away quickly',m:1.07,f:.09,pat:3}};
+function ph(x){let h=2166136261;x=String(x);for(let i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619);return h>>>0}
+function agentOf(p){const h=ph('ag'+(p.n||'')+p.id),st=['greedy','fair','fair','tough'][h%4];return {...AGS[st],st,n:AGN[(h>>>3)%AGN.length]}}
+function rcOf(p){if(p.rc!==undefined)return p.rc;const h=ph('rc'+p.n);return (p.ovr>=62&&h%10<3)?Math.round(value(p)*(1.6+(h%7)/10)/10)*10:0}
+const ROLES={star:['Key player','Promised a starting place every week',.88],start:['First choice','Promised to be a regular starter',.94],rot:['Rotation','Shares game time',1],squad:['Squad player','Told game time is not guaranteed',1.1]};
+const RCS={0:['No release clause',1],3:['3 × value',.97],2:['2 × value',.94],1.5:['1.5 × value',.9]};
+function cnDemand(p,c){const a=agentOf(p);let d=askWage(p)*a.m*ROLES[c.role][2]*RCS[c.rc][1];if(c.kind==='renew'){d*=(p.mor??65)>=70?.95:(p.mor??65)<40?1.1:1}if(p.age>=31)d*=1-.03*(c.y-1);else if(p.age<=23&&c.y>=4)d*=1.04;return Math.round(d/5)*5}
+function cnOpen(c){const p=c.kind==='free'?S.fa.find(x=>x.id===c.id):c.kind==='renew'?byId(me(),c.id):(allPlayers().find(([q])=>q.id===c.id)||[])[0];if(!p)return;
+ if(p.walk===S.season+'/'+S.round){S.news.unshift(p.n+"'s agent will not talk again until next week.");render();return}
+ const a=agentOf(p);S.cn={...c,pat:a.pat,msg:'',w:Math.round(askWage(p)*.9/5)*5,y:c.kind==='renew'?(p.age>=31?1:3):2,b:0,rc:0,role:'rot'};cnUI()}
+function cnP(){const c=S.cn;return c.kind==='free'?S.fa.find(x=>x.id===c.id):c.kind==='renew'?byId(me(),c.id):(allPlayers().find(([q])=>q.id===c.id)||[])[0]}
+function cnUI(){const c=S.cn,p=cnP();if(!p)return;const a=agentOf(p),af=Math.round(a.f*((c.fee||0)+c.w)/5)*5;
+ $('#ov').innerHTML=`<div class="ov"><div class="box"><h2 style="margin:0">Contract talks: ${esc(p.n)}</h2>
+ <p class="mut">${posN(p)}, age ${p.age}, rating ${p.ovr}. ${c.kind==='buy'?'Fee agreed with '+esc(S.teams[c.from].n)+': '+money(c.fee)+'.':c.kind==='free'?'Free agent.':'Current deal: '+money(p.w)+' a year.'}</p>
+ <p>Agent: <b>${esc(a.n)}</b> (${AGS[a.st].n.toLowerCase()}: ${a.d}). Agent fee about ${money(af)}, paid when the deal is signed. Patience left: ${'●'.repeat(Math.max(0,c.pat))}${'○'.repeat(Math.max(0,a.pat-c.pat))}</p>
+ <div class="edit"><label>Wage a year (£k)<input type="number" id="cnW" value="${c.w}" min="0" step="5"></label>
+ <label>Years<select id="cnY">${[1,2,3,4,5].map(y=>`<option value="${y}" ${c.y===y?'selected':''}>${y}</option>`).join('')}</select></label>
+ <label>Signing-on bonus (£k)<input type="number" id="cnB" value="${c.b}" min="0" step="5"></label>
+ <label>Release clause<select id="cnRC">${Object.entries(RCS).map(([k,v])=>`<option value="${k}" ${String(c.rc)===k?'selected':''}>${v[0]}${+k?' ('+money(Math.round(value(p)*k/10)*10)+')':''}</option>`).join('')}</select></label>
+ <label>Squad role<select id="cnRole">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${c.role===k?'selected':''}>${v[0]}: ${v[1]}</option>`).join('')}</select></label></div>
+ <p class="mut" style="margin:6px 0">A release clause or a promised role lowers what they ask for. Break a starting promise and the player gets unhappy. Another club can buy them by paying the clause.</p>
+ <p id="cnmsg" style="font-weight:600">${esc(c.msg)}</p><p class="mut">Budget ${money(S.budget)}.</p>
+ <div class="row"><button class="go" data-act="cnoffer">Make offer</button><button data-act="cnwalk">Walk away</button></div></div></div>`}
+function cnRead(){const c=S.cn;c.w=Math.max(0,+$('#cnW').value||0);c.y=+$('#cnY').value||2;c.b=Math.max(0,+$('#cnB').value||0);c.rc=+$('#cnRC').value||0;c.role=$('#cnRole').value}
+function cnOffer(){cnRead();const c=S.cn,p=cnP();if(!p)return;const a=agentOf(p),d=cnDemand(p,c),val=c.w+c.b/c.y,af=Math.round(a.f*((c.fee||0)+c.w)/5)*5,cost=(c.fee||0)+c.b+af;
+ if(cost>S.budget){c.msg=`You cannot afford that: fee, bonus and agent fee come to ${money(cost)}.`;cnUI();return}
+ if(val>=d){cnSign(p,c,af);return}
+ const r=val/d;c.pat-=r>=.75?1:2;
+ if(c.pat<=0){p.walk=S.season+'/'+S.round;S.news.unshift(`Talks with ${p.n} broke down. ${a.n} walked away.`);S.cn=null;$('#ov').innerHTML='';save();render();return}
+ const need=Math.round((d-c.b/c.y)/5)*5;c.msg=r>=.9?`${a.n}: "We're close. Make it ${money(need)} a year and we have a deal."`:`${a.n}: "That's nowhere near. My client is worth ${money(need)} a year at least."`;cnUI()}
+function cnSign(p,c,af){const rc=c.rc?Math.round(value(p)*c.rc/10)*10:0;S.budget-=c.b+af;
+ if(c.kind==='buy'){const t=S.teams[c.from];signMine(p,c.fee,c.w,c.y,t);tnews(`${me().n} sign ${p.n} from ${t.n} for ${money(c.fee)}.`);S.news.unshift('Signed '+p.n+' from '+t.n+' for '+money(c.fee)+'.')}
+ else if(c.kind==='free'){S.fa=S.fa.filter(x=>x!==p);signMine(p,0,c.w,c.y,null);tnews(`${me().n} sign free agent ${p.n}.`);S.news.unshift('Signed free agent '+p.n+'.')}
+ else{p.w=c.w;p.con=1+c.y;S.news.unshift('Renewed '+p.n+' for '+c.y+(c.y>1?' years':' year')+'.')}
+ p.rc=rc;p.prom=c.role==='star'||c.role==='start'?c.role:null;p.pb=0;if(c.b+af)S.news.unshift('Paid '+[c.b?money(c.b)+' signing-on bonus':'',af?money(af)+' agent fee to '+agentOf(p).n:''].filter(Boolean).join(' and ')+'.');
+ S.cn=null;$('#ov').innerHTML='';save();render()}
+function promTick(news){if(S.pc)return;const t=me(),xv=new Set(S.xv);for(const p of t.pl){if(!p.prom)continue;if(xv.has(p.id)||p.inj){p.pb=0;continue}p.pb=(p.pb||0)+1;if(p.pb>=(p.prom==='star'?2:4)){p.pb=0;p.mor=clamp((p.mor??65)-15,5,100);news.push(`${p.n}'s agent says you promised them a starting place. They are unhappy.`)}}}
+function clauseTick(news){if(S.pc||S.classic)return;const t=me();if(t.pl.length<=24)return;for(const p of t.pl){if(!p.rc||p.loan||p.rc>value(p)*2.6)continue;if(R()<.012*(value(p)*2.2/p.rc)){const cl=pick(S.teams.filter(x=>x.id!==S.club&&tier(x)<=tier(t)&&x.lg in LG));if(!cl)return;movePl(p,t,cl);S.budget+=p.rc;news.push(`${cl.n} pay ${p.n}'s ${money(p.rc)} release clause. ${p.n} has gone.`);tnews(`${cl.n} sign ${p.n} from ${t.n} by paying the ${money(p.rc)} release clause.`);p.rc=0;p.prom=null;fixXV();return}}}
 function doBid(){if(S.embargo===2){$('#negmsg').textContent='Challenge twist: you cannot pay transfer fees this season. Try free agents or loans.';return}if(S.embargo&&S.budget<0){$('#negmsg').textContent='You are under a transfer embargo until your budget is above zero.';return}const n=S.neg,r=allPlayers().find(([p])=>p.id===n.id);if(!r)return;const [p,t]=r,v=+$('#bidv').value||0,y=+$('#bidy').value||3,msg=$('#negmsg');
  if(v>S.budget){msg.textContent='You do not have that much in the budget.';return}
- if(v>=n.fee){signMine(p,v,n.w,y,t);tnews(`${me().n} sign ${p.n} from ${t.n} for ${money(v)}.`);S.news.unshift('Signed '+p.n+' from '+t.n+' for '+money(v)+'.');save();$('#ov').innerHTML='';render();return}
+ const rc=rcOf(p);if(rc&&v>=rc){cnOpen({kind:'buy',id:p.id,fee:v,from:t.id});$('#cnmsg')&&($('#cnmsg').textContent=t.n+' cannot refuse: you met the release clause.');return}if(v>=n.fee){cnOpen({kind:'buy',id:p.id,fee:v,from:t.id});return}
  if(v>=n.fee*.8){const c=Math.round((v+n.fee)/2/10)*10;n.fee=c;$('#bidv').value=c;msg.textContent=`${t.n} come back with a counter-offer of ${money(c)}. Submit again at that price to agree the deal.`;return}
  msg.textContent=`${t.n} reject your offer out of hand.`}
 function doLoanIn(){const n=S.neg,r=allPlayers().find(([p])=>p.id===n.id);if(!r)return;const [p,t]=r,lf=Math.round(value(p)*.12/10)*10;if(lf>S.budget){$('#negmsg').textContent='You cannot afford the loan fee.';return}
@@ -1093,7 +1134,7 @@ function applyRound(earn,out){const news=[];applyMatches(live.res,news);headline
  if((left===6||left===2)&&ex)news.push(ex+(ex>1?' players are':' player is')+' out of contract this summer. Renew them on the Squad tab or they will leave.');
  if(S.round>=rounds(myLg())){for(const lg in LG)for(let r=S.round;r<rounds(lg);r++)applyMatches(playLeagueRound(lg,r),null);finishCups()}
  stadRound(news);intlWindow(news);if(!S.pc&&!S.evt&&S.round<rounds(myLg())){const fo=R()<.6?falloutEvt():null;if(fo)S.evt=fo;else if(R()<.3)S.evt=mkEvent()}
- chalCheck(news);S.news=news.length?news:['A quiet week at the training ground.'];
+ promTick(news);clauseTick(news);chalCheck(news);S.news=news.length?news:['A quiet week at the training ground.'];
  S.news.unshift('You are '+ord(posOf(S.club))+' in the '+LG[myLg()].n+' after round '+S.round+'.');
  if(S.pc){pcAfter(live.mine);S.news=S.news.filter(n=>!/improved to|is injured for|out of contract/.test(n)||n.includes(pcP()?.n||'~'))}
  fixXV();save();return S.news.slice(1)}
@@ -1538,7 +1579,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(d.talk){if(!live||live.ht)return;try{clearTimeout(live.to);live.pause=0;live.want=0;startSecond(d.talk)}catch(x){liveFail(x);return}$('#lctl').innerHTML=lctl();ctlDone();tick();return}
  if(d.hplan){live.hp=d.hplan;halfTime();return}
  if(d.job!=null){takeJob(+d.job);if(d.end==='1')newSeason(0);else{$('#ov').innerHTML='';tab='match';render()}return}
- if(d.renew){const p=byId(me(),+d.renew);if(!p)return;p.w=askWage(p);p.con=1+(p.age>=31?1:3);S.news.unshift('Renewed '+p.n+'.');save();render();return}
+ if(d.renew){const p=byId(me(),+d.renew);if(!p)return;cnOpen({kind:'renew',id:p.id});return}
  if(d.prom){const p=S.acad.find(x=>x.id===+d.prom);if(!p||me().pl.length>=70)return;S.acad=S.acad.filter(x=>x!==p);p.w=wageOf(p);p.con=3;p.s0=p.ovr;me().pl.push(p);S.news.unshift('Promoted '+p.n+' from the academy.');save();render();return}
  if(d.rel){S.acad=S.acad.filter(x=>x.id!==+d.rel);save();render();return}
  const a=d.act;
@@ -1564,7 +1605,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  else if(a==='rmbadge'){delete S.teams[S.editT??S.club].badge;save();render()}
  else if(a==='bid')doBid();
  else if(a==='loanin')doLoanIn();
- else if(a==='fasign'){const n=S.neg,p=S.fa.find(x=>x.id===n.id);if(!p||me().pl.length>=70)return;S.fa=S.fa.filter(x=>x!==p);signMine(p,0,n.w,+$('#bidy').value||2,null);tnews(`${me().n} sign free agent ${p.n}.`);S.news.unshift('Signed free agent '+p.n+'.');save();$('#ov').innerHTML='';render()}
+ else if(a==='fasign'){const n=S.neg,p=S.fa.find(x=>x.id===n.id);if(!p||me().pl.length>=70)return;cnOpen({kind:'free',id:p.id})}
+ else if(a==='cnoffer'){if(S.cn)cnOffer()}
+ else if(a==='cnwalk'){S.cn=null;$('#ov').innerHTML='';render()}
  else if(a==='undel'){delAsk=0;render()}
  else if(a==='exportsave'){const fn='rugby-manager-'+me().n.replace(/\W+/g,'-').toLowerCase()+'-season-'+S.season+'.json',data=JSON.stringify(S);(async()=>{let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}if(dl){try{await dl.save({filename:fn,data})}catch(e){}return}try{const f=new File([data],fn,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})&&matchMedia('(pointer:coarse)').matches){await navigator.share({files:[f],title:'Rugby manager save'});return}}catch(e){if(e&&e.name==='AbortError')return}const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=fn;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)})()}
  else if(a==='sure'){S.sure=1;render()}else if(a==='unsure'){S.sure=0;render()}
