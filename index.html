@@ -312,11 +312,14 @@ const myLg=()=>me().lg;
 const rounds=lg=>S.fx[lg].length;
 const byId=(t,id)=>t.pl.find(p=>p.id===id);
 function eff(p,g,ps){return p.ovr*(.7+.3*p.fit/100)*(p.g===g?psFit(p,ps):.8)*(1+((p.mor??65)-65)/900)}
-function bestXV(t){const used=new Set(),xv=[];
- SLOTS.forEach((s,i)=>{let b=null,bv=-1;for(const p of t.pl){if(used.has(p.id)||p.inj)continue;const v=eff(p,s.g,s.ps);if(v>bv){bv=v;b=p}}xv[i]=b?b.id:null;if(b)used.add(b.id)});return xv}
+const TMO_NO=['a knock-on in the build-up','a forward pass two phases earlier','held up over the line','obstruction in the build-up','his foot was in touch before he grounded it','no clear grounding'];
+// Best fifteen: each shirt goes to a player who plays that position. Only if nobody fit plays it does it look at the same unit, then anyone.
+const POSOK=(p,s)=>p.ps?p.ps===s.ps:p.g===s.g;
+function fillXV(t,xv,used){for(const f of [POSOK,(p,s)=>p.g===s.g,()=>true])SLOTS.forEach((s,i)=>{if(xv[i]!=null)return;let b=null,bv=-1;for(const p of t.pl){if(used.has(p.id)||p.inj||!f(p,s))continue;const v=eff(p,s.g,s.ps);if(v>bv){bv=v;b=p}}if(b){xv[i]=b.id;used.add(b.id)}});return xv}
+function bestXV(t){return fillXV(t,SLOTS.map(()=>null),new Set())}
 function fixXV(){const t=me(),used=new Set(),ch=[];
  S.xv=S.xv.map(id=>{const p=id!=null&&byId(t,id);if(p&&!p.inj&&!used.has(id)){used.add(id);return id}return null});
- S.xv.forEach((id,i)=>{if(id!=null)return;let b=null,bv=-1;for(const p of t.pl){if(used.has(p.id)||p.inj)continue;const v=eff(p,SLOTS[i].g,SLOTS[i].ps);if(v>bv){bv=v;b=p}}if(b){used.add(b.id);S.xv[i]=b.id;ch.push(b.n+' moves into '+SLOTS[i].n+'.')}});return ch}
+ const before=[...S.xv];fillXV(t,S.xv,used);S.xv.forEach((id,i)=>{if(before[i]==null&&id!=null)ch.push(byId(t,id).n+' moves into '+SLOTS[i].n+'.')});return ch}
 function aiPlan(t,xv){const s=side(t,xv,'bal',0);const d=s.pack-s.backs;const pref=d>2?'pow':d<-2?'wide':pick(['bal','kick']);return R()<.7?pref:pick(Object.keys(PLANS))}
 const TAC={
  dfn:{n:'Defence',o:{drift:['Drift','Safe, holds its shape against kicks.'],blitz:['Blitz','Rush up. Stops running rugby, but gives away penalties and can be kicked behind.']}},
@@ -382,7 +385,7 @@ function mkBench(sd){if(sd.bench.length)return;const used=new Set(sd.ps.map(p=>p
  for(const g of ['FR','FR','FR','LK','BR','HB','CE','B3']){let b=null,bv=-1;for(const p of sd.t.pl){if(used.has(p.id)||p.inj)continue;const v=eff(p,g);if(v>bv){bv=v;b=p}}if(b){used.add(b.id);sd.bench.push(b)}}}
 function benchOf(t,xv){const sd={t,ps:xv.map(id=>byId(t,id)),bench:[]};mkBench(sd);return sd.bench}
 function doSub(st,sd,i,p,m,why){const off=sd.ps[i];if(!p||sd.subs>=8||!sd.bench.includes(p))return 0;sd.ps[i]=p;sd.bench=sd.bench.filter(x=>x!==p);sd.on.set(p,m);sd.subs++;sd.all.push(p);
- st.ev.push({m,sd:sd===st.H?'h':'a',ty:'sub',txt:`${sd.t.n} replacement: ${p.n} on for ${off.n}${why?', '+why:''}.`,hs:st.hs,as:st.as});calc(sd,m);return 1}
+ st.ev.push({m,sd:sd===st.H?'h':'a',ty:'sub',txt:`${sd.t.n} replacement${why?' ('+why+')':''}: ON ${p.n} (${posN(p)}), OFF ${off.n} (${SLOTS[i].n}).`,ban:`ON ${sur(p)}  ·  OFF ${sur(off)}`,hs:st.hs,as:st.as});calc(sd,m);return 1}
 function autoSubs(st,sd,m){for(const p of st.inj){const i=sd.ps.indexOf(p);if(i<0)continue;let b=null,bv=-1;for(const q of sd.bench){const v=eff(q,SLOTS[i].g,SLOTS[i].ps);if(v>bv){bv=v;b=q}}doSub(st,sd,i,b,m,'injury')}
  const at={early:50,late:60}[sd.tac.bench],st2=sd.did||0;if(!at||st2>=2||m<at+st2*10)return;sd.did=st2+1;let n=0;
  for(const b of [...sd.bench]){if(sd.subs>=8||(!st2&&n>=4))break;if(!st2&&!FWD.includes(b.g))continue;n++;let bi=-1,bv=-1e9;sd.ps.forEach((p,i)=>{if(sd.on.has(p)||b.g!==SLOTS[i].g)return;const v=eff(b,SLOTS[i].g,SLOTS[i].ps)-eff(p,SLOTS[i].g,SLOTS[i].ps)*tire(sd,p,80);if(v>bv){bv=v;bi=i}});if(bi>=0&&bv>-5)doSub(st,sd,bi,b,m,'');else n--}}
@@ -396,6 +399,7 @@ const L={
  dg:'{k} drops a goal from the pocket for {T}!',
  cm:['{T} go through the phases, {p} carrying hard into contact.','{p} takes it up the middle and makes a few metres.','Good line speed from {Y}. {T} are going nowhere.','{p} kicks for territory and finds a good touch.','{Y} win the lineout and clear their lines.','{p} offloads to {q}, but the support is not there.','The referee has a word with both captains about the breakdown.','{p} is held up over the line! Five-metre scrum.','A loose ball, and {p} pounces on it for {T}.','{p} puts up a towering box kick, and it is well chased.','{Y} scramble well to stop {p} out wide.','Great footwork from {p}, but {Y} get numbers back.','{T} set up a driving maul, but {Y} stop it at source.','{p} is penalised for not rolling away.','Lovely hands from {p} and {q} in midfield.','{T} kick long and {Y} run it back at them.','The crowd are on their feet as {p} breaks a tackle.','{p} needs treatment, but carries on.','{T} build pressure inside the {Y} 22.','Huge defensive set from {Y}. Twelve phases repelled.','{p} chips over the top, but the ball runs dead.','Scrum reset. The front rows cannot settle.','{q} spots the space and kicks into the corner.','{Y} steal the ball at the breakdown.','A forward pass is called back. Scrum to {Y}.','{p} carries two defenders over the gain line.','Patient from {T}, keeping it tight in the forwards.','{p} misses touch, and {Y} counter-attack.','{T} switch the play, {p} hitting a hard line.','Big tackle from {Y} knocks {p} backwards.'],
  yc:'Yellow card! {p} of {Y} is sent to the bin for a cynical foul.',
+ tmoyc:['The TMO calls the referee to the screen: a high tackle by {p}. Yellow card, ten minutes in the bin for {Y}.','Foul play review. The TMO picks up a no-arms tackle from {p} of {Y}. Yellow card.','The TMO spots {p} of {Y} offside at the ruck in the build-up. Yellow card for repeated infringements.'],
  inj:'{p} of {T} limps off injured.',
  fl:['Huge hit from {p}! The crowd loves that.','{T} kick to the corner, but the lineout is stolen.','Knock-on by {p}. Scrum to {Y}.','{p} wins a turnover at the breakdown.','A long kicking duel in midfield.','{p} makes a big break, but the final pass goes to ground.','Strong defensive set from {Y} holds out {T}.','{Y} win a scrum penalty. The front row celebrates.','{p} charges down a clearance kick!']};
 const fill=(s,o)=>s.replace(/\{(\w)\}/g,(_,k)=>o[k]||'');
@@ -416,11 +420,11 @@ function simSeg(st){const {H,A}=st,a=st.seg*5+1,b=st.seg*5+5;
   const sc=(pt,tr)=>{if(home){st.hs+=pt;st.ht+=tr}else{st.as+=pt;st.at+=tr}};
   const tryBy=(p,txt)=>{sc(5,1);add(p,3);addP(p,5);st.tr.set(p,(st.tr.get(p)||0)+1);
    if(R()<clamp(.5+(X.kick-Y.def)/60,.3,.88)*st.wx.k){sc(2,0);add(k,.5);addP(k,2);txt+=' '+fill(L.cy,o)}else txt+=' '+fill(L.cn,o);return {ty:'try',txt}};
-  if(u<pT){const p=scorer(X);o.p=p.n;e=tryBy(p,fill(pick(FWD.includes(p.g)?L.tf:L.tb),o))}
+  if(u<pT){const p=scorer(X);o.p=p.n;const tt=fill(pick(FWD.includes(p.g)?L.tf:L.tb),o);if(R()<.12){if(R()<.32){o.r=pick(TMO_NO);e={ty:'tmo',txt:fill('{p} goes over for {T}... but the referee goes upstairs. The TMO rules it out: {r}. No try.',o),ban:'TMO: NO TRY'}}else{e=tryBy(p,'TMO check... '+tt+' The try stands!');e.ban='TMO: TRY!'}}else e=tryBy(p,tt)}
   else if(u<pT+pP){if(X.tac.pen==='corner'){if(R()<clamp(.32+(X.pack-Y.pack)/40,.15,.55)){const p=wpick(X.ps.slice(0,8),(q,i)=>[1,3,1,1,1,1.5,1.5,2][i]*q.ovr);o.p=p.n;e=tryBy(p,'Penalty to the corner, driving maul, and '+p.n+' touches down!')}else e={ty:'fl',txt:`${X.t.n} kick to the corner, but ${Y.t.n} hold the maul up.`}}
    else if(R()<clamp(.6+(X.kick-Y.def)/60,.35,.92)*st.wx.k){sc(3,0);add(k,1);addP(k,3);e={ty:'pen',txt:fill(pick(L.py),o)}}else e={ty:'fl',txt:fill(pick(L.pn),o)}}
   else if(X.plan==='kick'&&u<pT+pP+.02){sc(3,0);add(k,1.5);addP(k,3);e={ty:'pen',txt:fill(L.dg,o)}}
-  else if(u<pT+pP+.04*(st.der?1.3:1)*(Y.cm||1)*(Y.tac.bd==='comp'?1.5:1)){const p=pick(Y.ps);o.p=p.n;Y.bin=m+10;e={ty:'card',txt:fill(L.yc,o)}}
+  else if(u<pT+pP+.04*(st.der?1.3:1)*(Y.cm||1)*(Y.tac.bd==='comp'?1.5:1)){const p=pick(Y.ps);o.p=p.n;Y.bin=m+10;e={ty:'card',txt:fill(R()<.4?pick(L.tmoyc):L.yc,o)};if(/TMO/.test(e.txt))e.ban='TMO: YELLOW CARD'}
   else if(R()<.4){o.p=pick(R()<.5?X.ps:Y.ps).n;e={ty:'fl',txt:fill(pick(L.fl),o)}}
   else if(st.cm&&R()<.75){const a2=pick(X.ps);o.p=a2.n;o.q=pick(X.ps.filter(z=>z!==a2)).n;e={ty:'cm',txt:fill(pick(L.cm),o)}}
   if(e){e.m=m;e.hs=st.hs;e.as=st.as;e.sd=home?'h':'a';st.ev.push(e)}
@@ -1110,7 +1114,7 @@ const AN={t:[],h:[],a:[],x:60};
 function anInit(H,A){anClear();AN.T=[H,A];const lp=$('.lp');if(!lp)return;lp.querySelectorAll('.pd').forEach(x=>x.remove());AN.h=[];AN.a=[];
  for(const [sd,t] of [['h',H],['a',A]])for(let i=0;i<7;i++){const d=document.createElement('i');d.className='pd';d.style.background=t.c1||'#c00';d.style.borderColor=(t.c2&&t.c2.toLowerCase()!==String(t.c1).toLowerCase())?t.c2:'#fff';lp.appendChild(d);AN[sd].push(d)}
  AN.x=60;anForm('kick',60,1,0)}
-function spDelay(e){return (spKind(e)?2600:e.ty==='try'?1800:e.ty==='pen'?1100:e.ty==='cm'?520:800)*SPD[spd]}
+function spDelay(e){return (spKind(e)?2600:e.ty==='tmo'?1900:e.ty==='try'?(/^TMO check/.test(e.txt||'')?2300:1800):e.ty==='pen'?1100:e.ty==='cm'?520:800)*SPD[spd]}
 function anClear(){for(const t of AN.t)clearTimeout(t);AN.t=[]}
 function anAt(ms,f){AN.t.push(setTimeout(()=>{try{f()}catch(e){}},ms))}
 function anP(el,x,y,ms){if(!el)return;el.style.transitionDuration=Math.round(ms)+'ms';el.style.left=(clamp(x,1,119)/120*100)+'%';el.style.top=(clamp(y,3,67)/70*100)+'%';el._x=x;el._y=y}
@@ -1201,7 +1205,7 @@ function anPlay(e,budget){if(!AN.h.length||!$('.lp'))return false;anClear();spCl
  const x0=clamp(AN.x+d*(anJ(e.m)*10-3),22,98);anForm('line',x0,d,T*.25);anB(at[0]._x??x0,at[0]._y??35,T*.2);
  if(/turnover|steal|jackal|knock|intercept/i.test(tx)){anAt(T*.3,()=>{anHot(df[3]);anB(df[3]._x,df[3]._y,T*.25)});anAt(T*.6,()=>anForm('line',df[3]._x,-d,T*.35));return true}
  passes(x0,Math.max(1,Math.min(4,Math.round(T/300))),T*.28,T*.16,6);return true}
-const BAN={try:['TRY!','try'],pen:['THREE POINTS',''],card:['YELLOW CARD','yc'],sub:['REPLACEMENT',''],ht:['HALF-TIME',''],ft:['FULL TIME','']};
+const BAN={tmo:['TMO','yc'],try:['TRY!','try'],pen:['THREE POINTS',''],card:['YELLOW CARD','yc'],sub:['REPLACEMENT',''],ht:['HALF-TIME',''],ft:['FULL TIME','']};
 function moveBall(e){const b=$('#ball');if(!b)return;const h=e.sd==='h';let x=null;if(anPlay(e,(e.ty==='try'?1800:e.ty==='pen'?1100:e.ty==='cm'?520:800)*SPD[spd]*(live&&live.done?0:1))){x=null;e={...e,x:null}}else
  if(e.ty==='try')x=h?103:17;else if(e.ty==='pen')x=h?85:35;else if(e.ty==='fl')x=30+R()*60;else if(e.ty==='ht'||e.ty==='ft'||e.ty==='dec')x=60;
  if(e.x!=null)x=h?e.x:120-e.x;if(x!=null){b.style.left=(x/120*100)+'%';b.style.top=(e.ty==='try'?20+R()*60:15+R()*70)+'%'}
