@@ -125,6 +125,10 @@ details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;fo
 #ball{z-index:3}#ball.arc{animation:arc var(--ad,.9s) ease-in-out}@keyframes arc{50%{transform:scale(1.9);box-shadow:0 8px 6px #0005}}
 .lp .post{position:absolute;top:44%;width:2px;height:12%;background:#fff;opacity:.9}.lp .post.l{left:8.2%}.lp .post.r{left:91.6%}
 @media (prefers-reduced-motion:reduce){.pd,#ball{transition-duration:.15s!important}#ball.arc{animation:none}}
+.sp{position:absolute;inset:0;background:linear-gradient(#3d8f48,#2c7535);opacity:0;transition:opacity .25s;z-index:4;pointer-events:none}.sp.on{opacity:1}.sp svg{position:absolute;inset:0;width:100%;height:100%}
+.sp .g{transition:transform var(--sd,.45s) cubic-bezier(.4,.1,.3,1);transform-box:view-box}.sp .bl{transition:transform var(--sd,.45s) ease-in-out;transform-box:view-box}
+.sp text{font:700 11px Oswald,sans-serif;fill:#fff;paint-order:stroke;stroke:#0008;stroke-width:3px}
+#lban{z-index:5}
 #lban{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);font:700 clamp(20px,5vw,34px) Oswald,sans-serif;color:#fff;background:#000a;padding:4px 14px;border-radius:8px;opacity:0;pointer-events:none;white-space:nowrap}
 #lban.go{animation:ban 1.3s ease}#lban.yc{background:#e6b800;color:#111}#lban.try{background:var(--acc);color:#111}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%,70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}
@@ -702,7 +706,7 @@ setInterval(()=>{if(!live||live.done||!live.mine||live.failing)return;const c=$(
  if(Date.now()-(live.lt||Date.now())>6000){if(live.pause)live.pause=0;clearTimeout(live.to);tick()}},2000);
 window.addEventListener('error',e=>{if(live&&!live.done)liveFail(e.error||e.message)});
 function tick0(){if(!live||live.pause)return;const m=live.mine;if(live.i>=m.ev.length){if(m.seg>=16){finish();return}if(m.seg===8&&!live.ht){live.want=0;if(S.pc){const k=Object.keys(TALKS);startSecond(k[Math.floor(R()*k.length)]);live.to=setTimeout(tick,60);return}halfTime();return}if(live.want){live.want=0;subPanel();return}if(decOn()&&m.seg>0&&m.seg<16&&m.seg!==8&&!live.dec[m.seg]&&R()<.3){live.dec[m.seg]=1;showDec();return}if(miniOn()&&m.seg>0&&m.seg<16&&m.seg!==8&&!(live.mgs=live.mgs||{})[m.seg]&&R()<.18){live.mgs[m.seg]=1;miniEvent();return}commCtx(m);simSeg(m);tick();return}
- const e=m.ev[live.i++];addFeed(e);live.to=setTimeout(tick,(e.ty==='try'?1800:e.ty==='pen'?1100:e.ty==='cm'?520:800)*SPD[spd])}
+ const e=m.ev[live.i++];addFeed(e);live.to=setTimeout(tick,spDelay(e))}
 const TALKS={
  calm:{n:'Stay calm',d:'Tighter defence and fewer cards.',f:s=>{s.dm=1.04;s.cm=.5;return 'The players look composed.'}},
  fire:{n:'Fire them up',d:'More bite in attack, but more cards.',f:s=>{s.m=1.05;s.cm=1.7;return 'The players charge out of the dressing room.'}},
@@ -1075,9 +1079,10 @@ function resumeLive(){live.pause=0;live.off=null;const m=live.mine;if(m.seg===8&
 
 // ---- Pitch animation: 7 dots a side, ball passes, runs, kicks, set pieces. Plain CSS transitions, no libraries ----
 const AN={t:[],h:[],a:[],x:60};
-function anInit(H,A){anClear();const lp=$('.lp');if(!lp)return;lp.querySelectorAll('.pd').forEach(x=>x.remove());AN.h=[];AN.a=[];
+function anInit(H,A){anClear();AN.T=[H,A];const lp=$('.lp');if(!lp)return;lp.querySelectorAll('.pd').forEach(x=>x.remove());AN.h=[];AN.a=[];
  for(const [sd,t] of [['h',H],['a',A]])for(let i=0;i<7;i++){const d=document.createElement('i');d.className='pd';d.style.background=t.c1||'#c00';d.style.borderColor=(t.c2&&t.c2.toLowerCase()!==String(t.c1).toLowerCase())?t.c2:'#fff';lp.appendChild(d);AN[sd].push(d)}
  AN.x=60;anForm('kick',60,1,0)}
+function spDelay(e){return (spKind(e)?2600:e.ty==='try'?1800:e.ty==='pen'?1100:e.ty==='cm'?520:800)*SPD[spd]}
 function anClear(){for(const t of AN.t)clearTimeout(t);AN.t=[]}
 function anAt(ms,f){AN.t.push(setTimeout(()=>{try{f()}catch(e){}},ms))}
 function anP(el,x,y,ms){if(!el)return;el.style.transitionDuration=Math.round(ms)+'ms';el.style.left=(clamp(x,1,119)/120*100)+'%';el.style.top=(clamp(y,3,67)/70*100)+'%';el._x=x;el._y=y}
@@ -1093,7 +1098,63 @@ function anForm(kind,x0,d,ms){const at=AN.h.length?(d>0?AN.h:AN.a):[],df=d>0?AN.
  else if(kind==='lineout'){const top=anJ(x0)<.5,y0=top?4:66,s=top?1:-1;at.forEach((p,i)=>i<4?anP(p,x0-1.2,y0+s*(5+i*3.2),ms):anP(p,x0-d*(4+(i-4)*4),y0+s*(18+(i-4)*9),ms));df.forEach((p,i)=>i<4?anP(p,x0+1.2,y0+s*(5+i*3.2),ms):anP(p,x0+d*(7+i),y0+s*(16+(i-4)*10),ms));anP(at[6],x0,y0-s*2,ms);return {y0,s}}
  else if(kind==='goal'){const gx=d>0?110:10;at.forEach((p,i)=>anP(p,x0-d*(4+i*1.5),30+(i%3)*5,ms));df.forEach((p,i)=>anP(p,gx+d*1.5,26+i*3,ms))}
  else if(kind==='mid'){[...AN.h].forEach((p,i)=>anP(p,48-(i%2)*6,10+i*8.5,ms));[...AN.a].forEach((p,i)=>anP(p,72+(i%2)*6,10+i*8.5,ms))}}
-function anPlay(e,budget){if(!AN.h.length||!$('.lp'))return false;anClear();const d=e.sd==='a'?-1:1,at=d>0?AN.h:AN.a,df=d>0?AN.a:AN.h,T=Math.max(350,budget),tx=String(e.txt||''),gx=d>0?110:10;anHot(null);
+
+// ---- Set-piece close-ups: side-on SVG scrum and lineout ----
+const SPSKIN='#e2b48c';
+function spStand(c1,c2){return `<line x1="-2" y1="0" x2="-1.4" y2="-11" stroke="#1d1d1d" stroke-width="2.4" stroke-linecap="round"/><line x1="2" y1="0" x2="1.4" y2="-11" stroke="#1d1d1d" stroke-width="2.4" stroke-linecap="round"/><rect x="-4" y="-14" width="8" height="5" rx="1.5" fill="${c2}"/><rect x="-4.6" y="-27" width="9.2" height="14" rx="3" fill="${c1}" stroke="#0003"/><line x1="-4" y1="-25" x2="-6" y2="-15" stroke="${c1}" stroke-width="2.6" stroke-linecap="round" class="arm"/><line x1="4" y1="-25" x2="6" y2="-15" stroke="${c1}" stroke-width="2.6" stroke-linecap="round"/><circle cy="-31" r="4" fill="${SPSKIN}"/>`}
+function spUp(c1,c2){return spStand(c1,c2).replace('x2="-6" y2="-15"','x2="-3" y2="-41"').replace('x2="6" y2="-15"','x2="3" y2="-41"')}
+function spBent(c1,c2){return `<line x1="-8" y1="-12" x2="-13" y2="0" stroke="#1d1d1d" stroke-width="2.6" stroke-linecap="round"/><line x1="-6" y1="-12" x2="-4" y2="0" stroke="#1d1d1d" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="-8" cy="-13" rx="4.2" ry="4" fill="${c2}"/><ellipse cx="0" cy="-15" rx="10" ry="5" fill="${c1}" stroke="#0003"/><line x1="6" y1="-14" x2="9" y2="-8" stroke="${c1}" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="-14.5" r="3.7" fill="${SPSKIN}"/>`}
+function spG(id,x,y,inner,sc,flip){return `<g class="g" id="${id}" style="transform:translate(0px,0px)"><g transform="translate(${x} ${y}) scale(${(flip?-1:1)*(sc||1)} ${sc||1})">${inner}</g></g>`}
+function spOpen(svg){const lp=$('.lp');if(!lp)return null;let o=lp.querySelector('.sp');if(!o){o=document.createElement('div');o.className='sp';lp.appendChild(o)}o.innerHTML=`<svg viewBox="0 0 300 100" preserveAspectRatio="xMidYMid meet"><path d="M0 74H300" stroke="#fff3" stroke-width="1"/>${svg}<text id="spt" x="150" y="14" text-anchor="middle"></text></svg>`;void o.offsetWidth;o.classList.add('on');return o}
+function spClose(){const o=$('.lp .sp');if(o)o.classList.remove('on')}
+function spT(t){const e=$('#spt');if(e)e.textContent=t}
+function spMv(id,x,y,ms){const e=document.getElementById(id);if(!e)return;e.style.setProperty('--sd',Math.round(ms)+'ms');e.style.transform=`translate(${x}px,${y}px)`}
+function spBall(x,y,ms){const b=document.getElementById('spb');if(!b)return;b.style.setProperty('--sd',Math.round(ms)+'ms');b.style.transform=`translate(${x}px,${y}px)`}
+function spSide(tx,fallback){const T=AN.T||[];if(!T.length)return fallback;const m=tx.match(/(?:Scrum|scrum penalty) to ([^.]+?)[.!]/);if(m){const i=T.findIndex(t=>t.n===m[1].trim());if(i>=0)return i}
+ const f=T.map((t,i)=>[tx.indexOf(t.n),i]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]);return f.length?f[0][1]:fallback}
+function spKind(e){const tx=String(e.txt||'');if(e.ty==='try'&&/driving lineout/i.test(tx))return 'lineout';if(e.ty==='try'||e.ty==='pen'&&!/scrum|lineout|not straight/i.test(tx))return null;
+ if(/scrum/i.test(tx)&&!/base of the scrum|five-metre scrum|scrum-half/i.test(tx))return 'scrum';if(/lineout|throw is not straight|not straight!/i.test(tx))return 'lineout';return null}
+function spScrum(e,T){const tx=String(e.txt||''),T2=AN.T;if(!T2)return false;const mine=live&&live.mine?(live.mine.H===mySd()?0:1):0,sd=e.sd==='a'?1:0;
+ let feed=/Scrum to /.test(tx)?spSide(tx,1-sd):sd,out='solid',win=feed;
+ if(/reset|cannot settle/i.test(tx))out='reset';
+ else if(/penalty|shove|free kick|backwards|shoved|engagement wrong|hold firm/i.test(tx)){out='pen';win=/Your scrum (is shoved|is going)|engagement wrong/i.test(tx)?1-mine:/Your scrum wins|Huge shove/i.test(tx)?mine:/hold firm/i.test(tx)?spSide(tx,1-feed):spSide(tx,sd);if(/Your scrum/i.test(tx))feed=mine}
+ else if(/goes forward/i.test(tx))out='fwd';
+ const L=T2[feed],R=T2[1-feed],c=t=>[t.c1||'#c00',t.c2&&t.c2.toLowerCase()!==String(t.c1).toLowerCase()?t.c2:'#fff'];const [a1,a2]=c(L),[b1,b2]=c(R);
+ // left pack (feeding) faces right; 3 rows, near/far depth
+ const rows=[[139,[-4,0,4]],[117,[-2,2]],[95,[-4,0,4]]];let sv='';
+ const pack=(side,c1,c2)=>{let h='';for(const [x,ys] of rows)for(const dy of ys){const sc=1+dy*.03,xx=side?300-x:x;h+=`<g transform="translate(${xx} ${74+dy}) scale(${(side?-1:1)*sc} ${sc})" opacity="${dy<0?.85:1}">${spBent(c1,c2)}</g>`}return h};
+ sv+=`<g class="g" id="spL" style="transform:translate(-18px,0px)">${pack(0,a1,a2)}</g><g class="g" id="spR" style="transform:translate(18px,0px)">${pack(1,b1,b2)}</g>`;
+ sv+=spG('sp9',150,94,spStand(a1,a2),1);sv+=`<ellipse class="bl" id="spb" cx="0" cy="0" rx="3.6" ry="2.6" fill="#f2e3c6" stroke="#5a3b1a" stroke-width=".8" style="transform:translate(144px,74px)"/>`;
+ if(!spOpen(sv))return false;const k=T/2600;
+ spT(L.n+' put-in');spMv('sp9',-6,0,200*k);
+ anAt(250*k,()=>{spT('Crouch');spMv('spL',-12,2,300*k);spMv('spR',12,2,300*k)});
+ anAt(600*k,()=>{spT('Bind');spMv('spL',-7,1,250*k);spMv('spR',7,1,250*k)});
+ anAt(900*k,()=>{spT('Set!');spMv('spL',0,0,160*k);spMv('spR',0,0,160*k)});
+ if(out==='reset'){anAt(1200*k,()=>{spT('Collapsed. Reset!');spMv('spL',-2,7,300*k);spMv('spR',2,7,300*k)});anAt(1800*k,()=>{spMv('spL',-14,0,400*k);spMv('spR',14,0,400*k)});anAt(2450*k,spClose);return true}
+ anAt(1150*k,()=>{spT('Ball in');spBall(150,72,220*k)});
+ if(out==='pen'){const wl=win===feed,dx=wl?16:-16;anAt(1450*k,()=>{spT((wl?L:R).n+' drive!');spMv('spL',dx,0,500*k);spMv('spR',dx,0,500*k);spBall(150+dx*.6,72,500*k)});
+  anAt(2000*k,()=>{spT('Penalty to '+(wl?L:R).n+'!');spMv(wl?'spR':'spL',dx*1.3,9,260*k)});anAt(2550*k,spClose);return true}
+ const fwd=out==='fwd'?14:4;anAt(1400*k,()=>{spT('Hooked back');spBall(96,72,380*k);spMv('spL',fwd,0,600*k);spMv('spR',fwd,0,600*k)});
+ anAt(1900*k,()=>{spT(out==='fwd'?L.n+' march forward':'Clean ball for '+L.n);spMv('sp9',-66+fwd,0,300*k);spBall(84+fwd,60,300*k)});
+ anAt(2450*k,spClose);return true}
+function spLine(e,T){const tx=String(e.txt||''),T2=AN.T;if(!T2)return false;const mine=live&&live.mine?(live.mine.H===mySd()?0:1):0,sd=e.sd==='a'?1:0;
+ let thr=sd,out='clean';if(/not straight/i.test(tx)){out='crook';thr=/Scrum to /.test(tx)?1-spSide(tx,1-sd):sd}else if(/stolen|steal|pinch/i.test(tx)){out='steal';thr=sd}else if(/maul|driv/i.test(tx))out=e.ty==='try'?'try':'maul';else if(/win the lineout|win their lineout/i.test(tx))thr=spSide(tx,sd);
+ const A=T2[thr],B=T2[1-thr],c=t=>[t.c1||'#c00',t.c2&&t.c2.toLowerCase()!==String(t.c1).toLowerCase()?t.c2:'#fff'];const [a1,a2]=c(A),[b1,b2]=c(B);
+ const X=[66,90,114,138,162,186,210],tgt=/front/i.test(tx)?1:/back/i.test(tx)?5:[1,3,3,5][Math.floor(anJ(e.m)*4)];let sv='';
+ X.forEach((x,i)=>sv+=spG('spo'+i,x+7,84,i===tgt?spUp(b1,b2):spStand(b1,b2),.9));
+ X.forEach((x,i)=>sv+=spG('sph'+i,x,94,i===tgt?spUp(a1,a2):spStand(a1,a2),1));
+ sv+=spG('spth',24,94,spUp(a1,a2),1);sv+=`<ellipse class="bl" id="spb" cx="0" cy="0" rx="3.6" ry="2.6" fill="#f2e3c6" stroke="#5a3b1a" stroke-width=".8" style="transform:translate(24px,50px)"/>`;
+ if(!spOpen(sv))return false;const k=T/2600,jx=X[tgt],zone=tgt===1?'front':tgt===3?'middle':'back';
+ spT(A.n+' lineout, called to the '+zone);
+ anAt(450*k,()=>{spMv('sph'+tgt,0,-24,300*k);spMv('sph'+(tgt-1),8,-3,300*k);spMv('sph'+(tgt+1),-8,-3,300*k);if(out==='steal'||anJ(e.m+9)<.5){spMv('spo'+tgt,0,out==='steal'?-28:-18,320*k)}});
+ const hx=out==='crook'?jx+4:out==='steal'?jx+7:jx,hy=out==='steal'?94*0+84-28-38:94-24-40;
+ anAt(520*k,()=>{spT('The throw...');spBall((24+hx)/2,6,330*k)});anAt(860*k,()=>spBall(hx,out==='crook'?78:hy,330*k));
+ anAt(1250*k,()=>{spT(out==='crook'?'Not straight!':out==='steal'?'Stolen by '+B.n+'!':'Clean catch')});
+ if(out==='maul'||out==='try'){anAt(1550*k,()=>{spT('Maul forms...');spMv('sph'+tgt,0,0,300*k);spBall(jx+4,64,300*k);X.forEach((x,i)=>{if(i!==tgt&&Math.abs(i-tgt)<=3)spMv('sph'+i,(jx-x)+(i<tgt?-5:5)*0.6,0,350*k);if(Math.abs(i-tgt)<=3)spMv('spo'+i,(jx+12-x-7),0,350*k)})});
+  anAt(2000*k,()=>{spT(out==='try'?'Driving... TRY!':'Driving!');X.forEach((x,i)=>{if(Math.abs(i-tgt)<=3){const e1=document.getElementById('sph'+i),e2=document.getElementById('spo'+i);for(const [el,id] of [[e1,'sph'+i],[e2,'spo'+i]]){const m=/translate\(([-\d.]+)px/.exec(el.style.transform);spMv(id,(m?+m[1]:0)+18,0,500*k)}}});spBall(jx+22,64,500*k)})}
+ else anAt(1550*k,()=>{if(out!=='crook'){const w=out==='steal'?'spo':'sph';spMv(w+tgt,0,0,280*k);spBall(out==='steal'?jx+40:jx-30,70,350*k)}});
+ anAt(2550*k,spClose);return true}
+function anPlay(e,budget){if(!AN.h.length||!$('.lp'))return false;anClear();spClose();{const sk=spKind(e),bt=(live&&live.done)?0:spDelay(e);if(sk&&bt>500&&(sk==='scrum'?spScrum(e,bt):spLine(e,bt)))return true}const d=e.sd==='a'?-1:1,at=d>0?AN.h:AN.a,df=d>0?AN.a:AN.h,T=Math.max(350,budget),tx=String(e.txt||''),gx=d>0?110:10;anHot(null);
  const passes=(x0,n,t0,step,fwd)=>{for(let i=0;i<n;i++)anAt(t0+i*step,()=>{const p=at[i+1]||at[0];const nx=x0+d*fwd*(i+1)/n;at.forEach((q,j)=>anP(q,(q._x??nx)+d*fwd/n,q._y??35,step));anHot(p);anB(p._x+d*fwd/n,p._y,step*.8)})};
  if(e.ty==='ht'||e.ty==='ft'){anForm('mid',60,1,T*.8);anB(60,35,T*.6);return true}
  if(e.ty==='try'){const x0=gx-d*(18+anJ(e.m)*14),maul=/maul|corner/i.test(tx),fwdTry=/scrum|pick|power|maul|drive|pile|forward|over from close/i.test(tx);
