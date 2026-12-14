@@ -95,7 +95,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .board .sc{font:700 clamp(40px,8vw,64px)/1 Oswald,sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
 .board .clk{font-size:15px;color:#cfe2d4}
 .board b{font:700 18px Oswald,sans-serif}
-.feed{list-style:none;padding:0;margin:14px 0;max-height:46vh;overflow-y:auto}
+.feed{list-style:none;padding:0;margin:14px 0;max-height:46vh;overflow-y:auto}@media(max-width:600px){.feed{max-height:26vh}.box:has(#lctl h3) .feed{max-height:16vh}}
 .feed li{padding:8px 4px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:3em minmax(0,1fr);gap:8px}
 .feed li.try{background:light-dark(#fff3c2,#3a3410);font-weight:600}
 .feed li.ht{font-weight:700;color:var(--mut)}
@@ -611,10 +611,11 @@ const TALKS={
  fire:{n:'Fire them up',d:'More bite in attack, but more cards.',f:s=>{s.m=1.05;s.cm=1.7;return 'The players charge out of the dressing room.'}},
  praise:{n:'Praise them',d:'Works best when you are ahead.',f:(s,l)=>{const k=l>0?1.04:l<0?.97:1.01;s.m=k;s.dm=k;return l>0?'The players respond well to the praise.':l<0?'The players look a little too relaxed.':'The players nod along.'}},
  demand:{n:'Demand more',d:'Works best when you are behind. Can backfire.',f:(s,l)=>{const ok=R()<(l<0?.75:.45);s.m=ok?1.07:.96;return ok?'The players are stung into action.':'The players look rattled.'}}};
+function ctlView(){const c=$('#lctl');if(c)setTimeout(()=>c.scrollIntoView({block:'nearest',behavior:'smooth'}),40)}
 function halfTime(){const m=live.mine,us=isMe(m.H.t),lead=us?m.hs-m.as:m.as-m.hs;live.hp=live.hp||(us?m.H:m.A).plan;
  $('#lctl').innerHTML=`<div style="width:100%"><h3>Half-time team talk</h3><p class="mut" style="margin:4px 0 10px">You are ${lead>0?'ahead by '+lead:lead<0?'behind by '+(-lead):'level'}. Change the game plan for the second half if you want, then pick your talk.</p>
  <div class="row" style="margin-bottom:10px"><button data-act="lsubs">Replacements and tactics</button></div><div class="row" style="margin-bottom:10px">${Object.entries(PLANS).map(([k,v])=>`<button data-hplan="${k}" class="${live.hp===k?'on':''}">${v.n}</button>`).join('')}</div>
- <div class="plans">${Object.entries(TALKS).map(([k,v])=>`<button data-talk="${k}">${v.n}<small>${v.d}</small></button>`).join('')}</div></div>`}
+ <div class="plans">${Object.entries(TALKS).map(([k,v])=>`<button data-talk="${k}">${v.n}<small>${v.d}</small></button>`).join('')}</div></div>`;ctlView()}
 function startSecond(k){const m=live.mine,us=isMe(m.H.t),my=us?m.H:m.A,lead=us?m.hs-m.as:m.as-m.hs;
  live.ht=1;if(live.hp&&live.hp!==my.plan){my.plan=live.hp;calc(my,40);m.ev.push({m:40,ty:'fl',txt:'You switch to '+PLANS[my.plan].n.toLowerCase()+' for the second half.',hs:m.hs,as:m.as})}
  if(k)m.ev.push({m:40,ty:'fl',txt:'Team talk: '+TALKS[k].f(my,lead),hs:m.hs,as:m.as})}
@@ -631,7 +632,7 @@ function showDec(){clearTimeout(live.to);live.pause=1;const m=live.mine,my=mySd(
  if(id==='yc'){const p=pick(op.ps);op.bin=min+10;const e={m:min,ty:'card',sd:us?'h':'a',txt:fill(L.yc,{p:p.n,Y:op.t.n}),hs:m.hs,as:m.as};m.ev.push(e);live.i=m.ev.length;addFeed(e)}
  live.cur=id;const D=DECS[id],o={k:sur(my.ps[9]),Y:op.t.n,d:-lead};moveBall({ty:'fl',sd:us?'h':'a',x:id==='def'?18:id==='pen'||id==='late'?86:id==='lo'?104:60});
  $('#lctl').innerHTML=`<div style="width:100%"><h3>Your call, ${min} min</h3><p style="margin:4px 0 0">${esc(fill(D.q,o))}</p><div class="dec">${Object.entries(D.o).map(([k,v])=>`<button data-dec="${k}"><b>${esc(v[0])}</b><small>${esc(fill(v[1],o))}</small></button>`).join('')}</div>
- <div class="row" style="margin-top:10px"><button data-act="nodec">Let the captain decide for the rest of this match</button></div></div>`}
+ <div class="row" style="margin-top:10px"><button data-act="nodec">Let the captain decide for the rest of this match</button></div></div>`;ctlView()}
 function resolveDec(k){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,min=m.seg*5,us=my===m.H,sd=us?'h':'a',id=live.cur;
  if(!live.mgr&&miniOn()){const gt=(id==='pen'||id==='late')?(k==='posts'?'kick':k==='corner'?'lineout':k==='scrum'?'scrum':null):id==='lo'?'lineout':id==='def'?'scrum':null;if(gt){live.mgr=1;startMini(gt,gt==='kick'?{dist:id==='late'?22:30,side:id==='late'?'centre':'right'}:{put:id==='def'?'them':'us'},q=>{live.mq=q;resolveDec(k)});return}}
  const mq=live.mq;live.mq=null;live.mgr=0;let bad=mq!=null&&mq<.15;
@@ -917,7 +918,7 @@ function subPanel(){clearTimeout(live.to);live.pause=1;const m=live.mine,my=mySd
  <h4>Game plan</h4><div class="row">${Object.entries(PLANS).map(([k,v])=>btn(`data-lplan="${k}"`,my.plan===k,v.n,v.d)).join('')}</div>
  <h4>Tempo</h4><div class="row">${btn('data-ltempo="0"',!my.tempo,'Steady')}${btn('data-ltempo="1"',my.tempo,'High tempo')}</div>
  ${Object.entries(TAC).map(([k,v])=>`<h4>${v.n}</h4><div class="row">${Object.entries(v.o).map(([x,y])=>btn(`data-ltac="${k}:${x}"`,my.tac[k]===x,y[0],y[1])).join('')}</div>`).join('')}
- <div class="row" style="margin-top:14px"><button class="go" data-act="lres">Back to the match</button></div></div>`}
+ <div class="row" style="margin-top:14px"><button class="go" data-act="lres">Back to the match</button></div></div>`;ctlView()}
 function resumeLive(){live.pause=0;live.off=null;const m=live.mine;if(m.seg===8&&!live.ht){halfTime();return}$('#lctl').innerHTML=lctl();tick()}
 const BAN={try:['TRY!','try'],pen:['THREE POINTS',''],card:['YELLOW CARD','yc'],sub:['REPLACEMENT',''],ht:['HALF-TIME',''],ft:['FULL TIME','']};
 function moveBall(e){const b=$('#ball');if(!b)return;const h=e.sd==='h';let x=null;
