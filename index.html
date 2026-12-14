@@ -350,7 +350,7 @@ const fill=(s,o)=>s.replace(/\{(\w)\}/g,(_,k)=>o[k]||'');
 const sur=p=>p.n.split(' ').slice(-1)[0];
 
 const wpick=(a,f)=>{const w=a.map((x,i)=>f(x,i));let u=R()*w.reduce((x,y)=>x+y,0);for(let i=0;i<a.length;i++){u-=w[i];if(u<=0)return a[i]}return a[a.length-1]};
-function simStart(H,A,cup){mkBench(H);mkBench(A);return {H,A,cup,hs:0,as:0,ht:0,at:0,ev:[],imp:new Map(),pts:new Map(),tr:new Map(),inj:[],pos:[0,0],half:0,seg:0,pom:null}}
+function simStart(H,A,cup){mkBench(H);mkBench(A);const st={H,A,cup,hs:0,as:0,ht:0,at:0,ev:[],imp:new Map(),pts:new Map(),tr:new Map(),inj:[],pos:[0,0],half:0,seg:0,pom:null};st.wx=wxFor(H.t,A.t);st.der=derbyOf(H.t,A.t);return st}
 function simSeg(st){const {H,A}=st,a=st.seg*5+1,b=st.seg*5+5;
  const add=(p,v)=>st.imp.set(p,(st.imp.get(p)||0)+v),addP=(p,v)=>st.pts.set(p,(st.pts.get(p)||0)+v);
  calc(H,a);calc(A,a);const nf=(24+(H.tempo?4:0)+(A.tempo?4:0))/16,n=Math.floor(nf)+(R()<nf%1?1:0);
@@ -358,17 +358,17 @@ function simSeg(st){const {H,A}=st,a=st.seg*5+1,b=st.seg*5+5;
  for(const m of mins){
   const hp=H.pack**2*1.05,ap=A.pack**2;const home=R()<hp/(hp+ap);st.pos[home?0:1]++;
   const X=home?H:A,Y=home?A:H,bl=Y.tac.dfn==='blitz';
-  const r=X.att*(X.m||1)*(BEATS[X.plan]===Y.plan?1.06:1)*(home?1.02:1)*(bl&&X.plan==='wide'?.95:1)*(bl&&X.plan==='kick'?1.06:1)/(Y.def*(Y.dm||1)*(Y.bin>=m?.88:1));
-  let pT=clamp(.15*r**3,.04,.4);if(X.plan==='kick')pT*=.85;const pP=(X.plan==='kick'?.2:.13)+(bl?.03:0)+(Y.tac.bd==='comp'?.02:0);
+  const r=X.att*(X.m||1)*(BEATS[X.plan]===Y.plan?1.06:1)*(home?(st.der?1.04:1.02):1)*(bl&&X.plan==='wide'?.95:1)*(bl&&X.plan==='kick'?1.06:1)/(Y.def*(Y.dm||1)*(Y.bin>=m?.88:1));
+  let pT=clamp(.15*r**3,.04,.4);pT*=st.wx.t*(X.plan==='wide'?st.wx.w:1)*(X.plan==='pow'?st.wx.p:1);if(X.plan==='kick')pT*=.85;const pP=(X.plan==='kick'?.2:.13)+(bl?.03:0)+(Y.tac.bd==='comp'?.02:0);
   const k=X.ps[9],o={T:X.t.n,Y:Y.t.n,k:sur(k)};const u=R();let e=null;
   const sc=(pt,tr)=>{if(home){st.hs+=pt;st.ht+=tr}else{st.as+=pt;st.at+=tr}};
   const tryBy=(p,txt)=>{sc(5,1);add(p,3);addP(p,5);st.tr.set(p,(st.tr.get(p)||0)+1);
-   if(R()<clamp(.5+(X.kick-Y.def)/60,.3,.88)){sc(2,0);add(k,.5);addP(k,2);txt+=' '+fill(L.cy,o)}else txt+=' '+fill(L.cn,o);return {ty:'try',txt}};
+   if(R()<clamp(.5+(X.kick-Y.def)/60,.3,.88)*st.wx.k){sc(2,0);add(k,.5);addP(k,2);txt+=' '+fill(L.cy,o)}else txt+=' '+fill(L.cn,o);return {ty:'try',txt}};
   if(u<pT){const p=scorer(X);o.p=p.n;e=tryBy(p,fill(pick(FWD.includes(p.g)?L.tf:L.tb),o))}
   else if(u<pT+pP){if(X.tac.pen==='corner'){if(R()<clamp(.32+(X.pack-Y.pack)/40,.15,.55)){const p=wpick(X.ps.slice(0,8),(q,i)=>[1,3,1,1,1,1.5,1.5,2][i]*q.ovr);o.p=p.n;e=tryBy(p,'Penalty to the corner, driving maul, and '+p.n+' touches down!')}else e={ty:'fl',txt:`${X.t.n} kick to the corner, but ${Y.t.n} hold the maul up.`}}
-   else if(R()<clamp(.6+(X.kick-Y.def)/60,.35,.92)){sc(3,0);add(k,1);addP(k,3);e={ty:'pen',txt:fill(pick(L.py),o)}}else e={ty:'fl',txt:fill(pick(L.pn),o)}}
+   else if(R()<clamp(.6+(X.kick-Y.def)/60,.35,.92)*st.wx.k){sc(3,0);add(k,1);addP(k,3);e={ty:'pen',txt:fill(pick(L.py),o)}}else e={ty:'fl',txt:fill(pick(L.pn),o)}}
   else if(X.plan==='kick'&&u<pT+pP+.02){sc(3,0);add(k,1.5);addP(k,3);e={ty:'pen',txt:fill(L.dg,o)}}
-  else if(u<pT+pP+.04*(Y.cm||1)*(Y.tac.bd==='comp'?1.5:1)){const p=pick(Y.ps);o.p=p.n;Y.bin=m+10;e={ty:'card',txt:fill(L.yc,o)}}
+  else if(u<pT+pP+.04*(st.der?1.3:1)*(Y.cm||1)*(Y.tac.bd==='comp'?1.5:1)){const p=pick(Y.ps);o.p=p.n;Y.bin=m+10;e={ty:'card',txt:fill(L.yc,o)}}
   else if(R()<.4){o.p=pick(R()<.5?X.ps:Y.ps).n;e={ty:'fl',txt:fill(pick(L.fl),o)}}
   else if(st.cm&&R()<.75){const a2=pick(X.ps);o.p=a2.n;o.q=pick(X.ps.filter(z=>z!==a2)).n;e={ty:'cm',txt:fill(pick(L.cm),o)}}
   if(e){e.m=m;e.hs=st.hs;e.as=st.as;e.sd=home?'h':'a';st.ev.push(e)}
@@ -460,7 +460,7 @@ function vMatch(){
  <div class="row mgronly" style="margin-top:12px"><button data-act="auto">Auto-pick best fifteen</button><span class="mut">Pack ${Math.round(sd.pack)} · Backs ${Math.round(sd.backs)} · Kicking ${Math.round(sd.kick)}</span></div>${benchUI(t,S.xv)}
  </section><section>
  <div class="card"><p style="text-align:center;font-weight:700;margin:0 0 10px">${esc(label)}</p><div class="vs"><div class="t">${crest(home?t:op)}<b>${esc((home?t:op).n)}</b></div><div class="x">v</div><div class="t">${crest(home?op:t)}<b>${esc((home?op:t).n)}</b></div></div>
- <p class="mut" style="text-align:center;margin:10px 0 0">${home?'Home':'Away'} match at ${esc((home?t:op).gd||'their ground')}. ${esc(op.n)} sit ${ord(posOf(op.id))}${op.lg!==myLg()?' in the '+esc(LG[op.lg].n):''}, form ${oT.form.slice(-5).join(' ')||'none yet'}, rating ${teamRating(op)} v your ${teamRating(t)}.</p>
+ <p class="mut" style="text-align:center;margin:10px 0 0">${home?'Home':'Away'} match at ${esc((home?t:op).gd||'their ground')}. ${esc(op.n)} sit ${ord(posOf(op.id))}${op.lg!==myLg()?' in the '+esc(LG[op.lg].n):''}, form ${oT.form.slice(-5).join(' ')||'none yet'}, rating ${teamRating(op)} v your ${teamRating(t)}.</p>${preWx(home?t:op,home?op:t)}
  <p style="text-align:center;margin:6px 0 0"><b>Scout report:</b> they are expected to play <b>${PLANS[S.pf.plan].n}</b>.</p></div>
  <div class="card mgronly"><h3>Game plan</h3><div class="plans" style="margin-top:10px">${Object.entries(PLANS).map(([k,v])=>`<button data-plan="${k}" class="${S.plan===k?'on':''}">${v.n}<small>${v.d}</small></button>`).join('')}</div>
  <h3 style="margin-top:16px">Tempo</h3><div class="row" style="margin-top:8px"><button data-tempo="0" class="${!S.tempo?'on':''}">Steady</button><button data-tempo="1" class="${S.tempo?'on':''}">High tempo</button></div>
@@ -477,7 +477,7 @@ function resRow(r){return `<div class="res${r.h===S.club||r.a===S.club?' me':''}
 function vSquad(){const t=me();const xs=new Set(S.xv);const order=Object.keys(GROUPS);
  const pl=[...t.pl].sort((a,b)=>order.indexOf(a.g)-order.indexOf(b.g)||b.ovr-a.ovr);
  const ng=t.pl.filter(p=>p.gen).length;
- return `<h2>Squad, ${t.pl.length} players</h2><p style="margin:0 0 8px">Dressing room mood: <b>${morN(teamMor(t))}</b> (${teamMor(t)}). Players who are picked and winning are happier. Leave a good player out for weeks and they will complain.</p>${t.pl.some(p=>p.con<=1)?`<div class="row" style="margin-bottom:10px"><button data-act="renewall">Renew everyone whose contract ends this summer</button></div>`:''}<p class="mut">${ng?ng+' players marked Stand-in are made up to fill gaps where no real squad list was found. You can rename them on the Edit tab. ':''}Sell players to raise money. You need at least 23 in the squad. Young players improve as the season goes, faster if they start. Players over 30 slowly decline. Stars show potential for players aged 23 and under. Contracts that end this summer must be renewed or the player leaves. Ages marked ~ are estimates.</p>
+ return `<h2>Squad, ${t.pl.length} players</h2><p style="margin:0 0 8px">Dressing room mood: <b>${morN(teamMor(t))}</b> (${teamMor(t)}). Players who are picked and winning are happier. Leave a good player out for weeks and they will complain.</p>${capUI()}${t.pl.some(p=>p.con<=1)?`<div class="row" style="margin-bottom:10px"><button data-act="renewall">Renew everyone whose contract ends this summer</button></div>`:''}<p class="mut">${ng?ng+' players marked Stand-in are made up to fill gaps where no real squad list was found. You can rename them on the Edit tab. ':''}Sell players to raise money. You need at least 23 in the squad. Young players improve as the season goes, faster if they start. Players over 30 slowly decline. Stars show potential for players aged 23 and under. Contracts that end this summer must be renewed or the player leaves. Ages marked ~ are estimates.</p>
  <div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Position</th><th>Age</th><th>Rating</th><th>Fitness</th><th>Morale</th><th>Status</th><th>Contract</th><th>Value</th><th></th></tr></thead><tbody>
  ${pl.map(p=>`<tr><td><b>${esc(p.n)}</b>${p.gen?' <span class="pill">Stand-in</span>':''}${p.ac?' <span class="pill">Academy</span>':''}</td><td>${posN(p)}</td><td>${p.ea||p.gen?'~':''}${p.age}</td><td>${p.ovr}${p.s0!=null&&p.ovr!==p.s0?` <small class="${p.ovr>p.s0?'gu':'gd'}">${p.ovr>p.s0?'▲':'▼'}${Math.abs(p.ovr-p.s0)}</small>`:''}${p.age<=23?' '+stars(p):''}</td>
  <td><div class="row"><div class="bar"><i class="${p.fit<70?'low':''}" style="width:${p.fit}%"></i></div>${p.fit}</div></td>
@@ -515,7 +515,7 @@ function trRow(p,t){const fee=t?askFee(p,t):0,w=t?askWage(p):Math.round(askWage(
  return `<tr><td><button class="lk" data-tview="${p.id}"><b>${esc(p.n)}</b></button>${p.gen?' <span class="pill">Stand-in</span>':''}${p.list?' <span class="pill">Listed</span>':''}</td><td>${posN(p)}</td><td class="n">${p.age}</td><td class="n"><b>${p.ovr}</b></td><td>${t?esc(t.n)+'<br><span class="mut">'+esc(LG[t.lg].n)+'</span>':'<span class="pill s">Free agent</span>'}</td><td class="n">${t?money(fee):'Free'}</td><td class="n">${money(w)}</td>
  <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button data-short="${p.id}" title="${sh?'Remove from':'Add to'} shortlist" aria-label="Shortlist">${sh?'★':'☆'}</button><button class="go" data-tview="${p.id}">${t?'Bid':'Sign'}</button></div></td></tr>`}
 const trHead='<div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Position</th><th class="n">Age</th><th class="n">Rating</th><th>Club</th><th class="n">Fee</th><th class="n">Wage a year</th><th></th></tr></thead><tbody>';
-function vMarket(){up4();const f=S.tf,full=me().pl.length>=70,views={search:'Search all players',clubs:'Browse clubs',fa:'Free agents',short:'Shortlist ('+S.short.length+')',sell:'Sell and loan out'+(S.bids.length?' ('+S.bids.length+' bids)':''),news:'Transfer news'};
+function vMarket(){up4();const f=S.tf,full=me().pl.length>=70,views={search:'Search all players',clubs:'Browse clubs',fa:'Free agents',short:'Shortlist ('+S.short.length+')',sell:'Sell and loan out'+(S.bids.length?' ('+S.bids.length+' bids)':''),scout:'Scouting',news:'Transfer news'};
  let h=`<h2>Transfers</h2><p class="mut">Budget <b>${money(S.budget)}</b>. Wage bill ${money(bill())} a year against income of ${money(S.inc)}. Squad ${me().pl.length} of 70.${full?' Your squad is full.':''}</p>
  <div class="row" style="margin-bottom:14px">${Object.entries(views).map(([k,v])=>`<button data-tv="${k}" class="${f.v===k?'on':''}">${v}</button>`).join('')}</div>`;
  if(f.v==='search'||f.v==='fa'||f.v==='clubs'){
@@ -530,7 +530,7 @@ function vMarket(){up4();const f=S.tf,full=me().pl.length>=70,views={search:'Sea
   L=L.filter(([p,t])=>(!f.g||p.g===f.g)&&(!f.lg||f.v!=='search'||(t&&t.lg===f.lg))&&p.ovr>=(+f.min||0)&&p.age<=(+f.age||99)&&(!+f.max||!t||askFee(p,t)<=+f.max)&&(!f.q||p.n.toLowerCase().includes(f.q.toLowerCase())));
   const key={ovr:([p])=>-p.ovr,val:([p,t])=>t?askFee(p,t):0,age:([p])=>p.age,pot:([p])=>-(p.pot||p.ovr)}[f.sort||'ovr'];L.sort((a,b)=>key(a)-key(b));
   h+=f.v==='clubs'&&f.club===''?'<p class="mut">Choose a club to see its whole squad.</p>':`<p class="mut">${L.length} player${L.length===1?'':'s'}${L.length>80?', showing the top 80':''}.</p>${trHead}${L.slice(0,80).map(([p,t])=>trRow(p,t)).join('')}</tbody></table></div>`}
- else if(f.v==='short'){const L=allPlayers().filter(([p])=>S.short.includes(p.id));h+=L.length?trHead+L.map(([p,t])=>trRow(p,t)).join('')+'</tbody></table></div>':'<p class="mut">Tap the star next to any player to keep an eye on them here.</p>'}
+ else if(f.v==='scout')h+=scoutUI();else if(f.v==='short'){const L=allPlayers().filter(([p])=>S.short.includes(p.id));h+=L.length?trHead+L.map(([p,t])=>trRow(p,t)).join('')+'</tbody></table></div>':'<p class="mut">Tap the star next to any player to keep an eye on them here.</p>'}
  else if(f.v==='sell'){const t=me();
   h+=S.bids.length?`<div class="card" style="border:2px solid var(--acc)"><h3>Offers for your players</h3>${S.bids.map((b,i)=>{const p=byId(t,b.p),c=S.teams[b.c];return p?`<div class="res" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(c.n)}</b> offer <b>${money(b.v)}</b> for ${esc(p.n)} (value ${money(value(p))})</span><span class="row" style="gap:6px"><button class="go" data-bacc="${i}">Accept</button><button data-brej="${i}">Reject</button></span></div>`:''}).join('')}</div>`:'';
   h+=`<p class="mut">List players to attract bids from other clubs, loan out young players for game time (they come back next season, often improved), or release players to save their wages.</p><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Position</th><th class="n">Age</th><th class="n">Rating</th><th class="n">Value</th><th class="n">Wage</th><th></th></tr></thead><tbody>
@@ -581,8 +581,8 @@ function closeOv(){$('#ov').innerHTML='';sel=null;render()}
 
 function typXV(t){if(!t.xv0)return bestXV(t);const used=new Set(),xv=t.xv0.map(id=>{const p=id!=null&&byId(t,id);if(p&&!p.inj&&p.fit>=65){used.add(id);return id}return null});
  xv.forEach((id,i)=>{if(id!=null)return;let b=null,bv=-1;for(const p of t.pl){if(used.has(p.id)||p.inj)continue;const v=eff(p,SLOTS[i].g,SLOTS[i].ps);if(v>bv){bv=v;b=p}}if(b){used.add(b.id);xv[i]=b.id}});return xv}
-function aiSide(t){const x=typXV(t);return side(t,x,S.pf&&t.id===S.pf.op?S.pf.plan:aiPlan(t,x),R()<.3?1:0,aiTac())}
-const mySide=()=>{const sd=side(me(),S.xv,S.plan,S.tempo,S.tac);sd.dk=DIFF[S.diff||'normal'].k;return calc(sd,0)};
+function aiSide(t){const x=typXV(t);const s=side(t,x,S.pf&&t.id===S.pf.op?S.pf.plan:aiPlan(t,x),R()<.3?1:0,aiTac());s.dk=1.012;return calc(s,0)}
+const mySide=()=>{const sd=side(me(),S.xv,S.plan,S.tempo,S.tac);sd.dk=DIFF[S.diff||'normal'].k*ldF(sd);return calc(sd,0)};
 function playLeagueRound(lg,r){const out=[];if(!S.fx[lg][r])return out;
  for(const [h,a] of S.fx[lg][r]){const H=S.teams[h],A=S.teams[a];
   const hs=h===S.club?mySide():aiSide(H),as=a===S.club?mySide():aiSide(A);
@@ -709,12 +709,76 @@ function miniEvent(){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,us=my===m.H
 let commPref='full';try{commPref=localStorage.getItem('rugbymgr.comm')||'full'}catch(e){}
 const WEATHER=['A crisp, dry afternoon','Rain is sweeping across the ground','A strong wind is blowing end to end','Perfect conditions for running rugby','It is cold and grey','The floodlights are on and the pitch is slick'];
 function commCtx(m){m.cm=commPref==='full';if(!m.cm)return;const H=m.H.t,A=m.A.t,us=isMe(H),lead=m.hs-m.as,sc=`${H.n} ${m.hs}, ${A.n} ${m.as}`;let t=null;const mn=m.seg*5;
- if(m.seg===0){const att=live.att;t=`${pick(WEATHER)}${H.gd?' at '+H.gd:''}${att?', with '+att.toLocaleString('en-GB')+' in the crowd':''}. ${H.n} kick off.`}
+ if(m.seg===0){const att=live.att;t=`${m.wx?m.wx.c+(m.wx.art?' on the artificial pitch':''):pick(WEATHER)}${H.gd?' at '+H.gd:''}${att?', with '+att.toLocaleString('en-GB')+' in the crowd':''}. ${H.n} kick off.${m.der?' It is the '+m.der+', and the atmosphere is electric.':''}`}
  else if(m.seg===4)t=`Twenty minutes gone. ${sc}.`;
  else if(m.seg===12)t=`An hour played. ${sc}.${Math.abs(lead)<=7?' Still anyone\'s game.':''}`;
  else if(m.seg===14)t=`Ten minutes to go. ${lead===0?'All square!':(lead>0?H.n:A.n)+' lead by '+Math.abs(lead)+'.'}`;
  else if(m.seg===15&&Math.abs(lead)<=7)t='Into the final minutes, and the tension is unbearable.';
  if(t)m.ev.push({m:Math.max(1,mn),ty:'cm',txt:t,hs:m.hs,as:m.as,sd:'h'})}
+
+// ---------- weather, pitches, derbies
+const WX={fine:{n:'Fine and dry',d:'Good for running rugby.',t:1,w:1.06,p:.97,k:1,c:'A crisp, dry afternoon'},
+ wind:{n:'Strong wind',d:'Kicking at goal is a lottery.',t:1,w:1,p:1,k:.82,c:'A strong wind is blowing end to end'},
+ rain:{n:'Rain',d:'A slippery ball. Fewer tries out wide, more tight play.',t:.9,w:.9,p:1.04,k:.92,c:'Rain is sweeping across the ground'},
+ mud:{n:'Heavy rain, muddy pitch',d:'Forward power wins days like this. Running rugby will struggle.',t:.8,w:.82,p:1.1,k:.88,c:'The rain has not stopped and the pitch is heavy'},
+ cold:{n:'Cold and frosty',d:'Hard ground and cold hands. A few more errors.',t:.95,w:.97,p:1.02,k:.95,c:'It is bitterly cold, with frost on the ground'},
+ hot:{n:'Hot',d:'Players tire faster, so high tempo costs more.',t:1.03,w:1.03,p:.98,k:1,c:'A hot afternoon, and the water carriers will be busy'}};
+const ART=new Set(['Saracens','Newcastle Red Bulls','Cardiff','Glasgow Warriors','Edinburgh','Dings Crusaders','Ealing Trailfinders']);
+const RIV=[['Bath','Bristol Bears','West Country derby'],['Bath','Gloucester','West Country derby'],['Gloucester','Bristol Bears','West Country derby'],['Exeter Chiefs','Bath','West Country derby'],['Gloucester','Worcester Warriors','M5 derby'],
+ ['Leicester Tigers','Northampton Saints','East Midlands derby'],['Harlequins','Saracens','London derby'],['Exeter Chiefs','Cornish Pirates','Westcountry derby'],['Cornish Pirates','Plymouth Albion','Westcountry derby'],
+ ['Rotherham Titans','Doncaster Knights','South Yorkshire derby'],['Ealing Trailfinders','Richmond','West London derby'],['Richmond','London Scottish','Athletic Ground derby'],['Bedford Blues','Ampthill','Bedfordshire derby'],
+ ['Coventry','Birmingham Moseley','Midlands derby'],['Redruth','Camborne','Cornish derby'],['Otley','Wharfedale','Yorkshire derby'],['Harrogate','Otley','Yorkshire derby'],['Sheffield','Sheffield Tigers','Sheffield derby'],
+ ['Chester','Lymm','Cheshire derby'],['Guernsey Raiders','Jersey','Channel Islands derby'],['Clifton','Old Redcliffians','Bristol derby'],['Dings Crusaders','Clifton','Bristol derby'],
+ ['Leinster','Munster','interprovincial derby'],['Munster','Ulster','interprovincial derby'],['Leinster','Ulster','interprovincial derby'],['Connacht','Munster','interprovincial derby'],['Leinster','Connacht','interprovincial derby'],
+ ['Glasgow Warriors','Edinburgh','1872 Cup derby'],['Cardiff','Ospreys','Welsh derby'],['Cardiff','Dragons','Welsh derby'],['Cardiff','Scarlets','Welsh derby'],['Ospreys','Scarlets','Welsh derby'],['Dragons','Ospreys','Welsh derby'],['Scarlets','Dragons','Welsh derby'],
+ ['Benetton','Zebre Parma','Italian derby'],['Bulls','Stormers','North-South derby'],['Bulls','Lions','Jukskei derby'],['Sharks','Stormers','South African derby'],['Sharks','Bulls','South African derby'],
+ ['Racing 92','Stade Français','Paris derby'],['Toulouse','Castres','Occitanie derby'],['Bayonne','Pau','Béarn-Basque derby'],['La Rochelle','Bordeaux Bègles','Atlantic derby'],
+ ['Waratahs','Reds','interstate derby'],['Waratahs','Brumbies','Australian derby'],['Crusaders','Highlanders','South Island derby'],['Blues','Chiefs','New Zealand derby'],['Hurricanes','Crusaders','New Zealand derby']];
+function derbyOf(a,b){if(!a||!b)return null;for(const [x,y,n] of RIV)if((a.n===x&&b.n===y)||(a.n===y&&b.n===x))return n;return null}
+function hsh(s){let x=7;for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return Math.abs(x)}
+function wxFor(h,a){const rd=(S&&S.round)||0,se=(S&&S.season)||1,lg=h&&h.lg,n=(S&&lg&&LG[lg])?rounds(lg):18,mo=Math.floor(rd/Math.max(1,n)*9),win=lg==='sr'?mo>=6:(mo>=2&&mo<=5);
+ const w=win?{fine:2,wind:2,rain:3,mud:2,cold:2,hot:0}:{fine:5,wind:2,rain:2,mud:.4,cold:.3,hot:(mo<=1||mo>=7)?1.2:.3};
+ let u=(hsh((h?h.n:'')+'|'+(a?a.n:'')+'|'+se+'|'+rd)%1000)/1000*Object.values(w).reduce((x,y)=>x+y,0),id='fine';for(const k in w){u-=w[k];if(u<=0){id=k;break}}
+ const art=!!(h&&ART.has(h.n));if(art&&id==='mud')id='rain';const x={...WX[id],id,art};if(art)x.w*=1.03;return x}
+function preWx(h,a){const w=wxFor(h,a),d=derbyOf(h,a);return `<p style="text-align:center;margin:6px 0 0"><b>Forecast:</b> ${esc(w.n)}${w.art?', on an artificial pitch':''}. ${esc(w.d)}</p>${d?`<p style="text-align:center;margin:6px 0 0"><span class="pill">Derby day</span> <b>The ${esc(d)}.</b> A bigger crowd, a fiercer contest, and the result counts double for morale.</p>`:''}`}
+// ---------- captain and leadership group
+const ldv=p=>clamp(Math.round(((Math.min(p.age,34)-19)*1.5+(p.ovr-55)*.5)/5),1,5);
+function capFix(){const t=me();S.ldr=(S.ldr||[]).filter(id=>id!=null&&byId(t,id)&&id!==S.capt);if(S.capt==null||!byId(t,S.capt)){const c=t.pl.filter(p=>!p.loan).sort((a,b)=>ldv(b)-ldv(a)||b.ovr-a.ovr)[0];S.capt=c?c.id:null}}
+function ldF(sd){capFix();const t=me(),on=new Set(sd.ps.map(p=>p&&p.id));let f=1;const c=byId(t,S.capt);if(c&&on.has(c.id)&&(c.mor??65)>=40)f+=.004*ldv(c);for(const id of S.ldr){const p=byId(t,id);if(p&&on.has(id))f+=.0015*ldv(p)}return f}
+function capB(t){if(!S.capt)return 0;const c=byId(t,S.capt);return c?(ldv(c)-2)*.3:0}
+function capUI(){capFix();const t=me(),L=t.pl.filter(p=>!p.loan).sort((a,b)=>ldv(b)-ldv(a)||b.ovr-a.ovr),c=byId(t,S.capt);
+ const opt=(sel,ex)=>L.filter(p=>!ex.includes(p.id)).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.n)} (${'★'.repeat(ldv(p))})</option>`).join('');
+ return `<div class="card mgronly"><h3 style="margin-top:0">Captain and leadership group</h3><p class="mut" style="margin-top:0">Stars show leadership, which grows with age and experience. A happy captain on the pitch lifts the whole team. Leaders steady the dressing room, so fall-outs are less likely.</p><div class="edit"><label>Captain<select data-capt="1">${opt(S.capt,[])}</select></label>${[0,1].map(i=>`<label>Leader ${i+1}<select data-ldr="${i}"><option value="">None</option>${opt(S.ldr[i],[S.capt,S.ldr[1-i]])}</select></label>`).join('')}</div>${c&&!S.xv.includes(c.id)?`<p style="margin-bottom:0"><b>${esc(c.n)} is not in your starting XV,</b> so the team loses the captain's lift.</p>`:''}${c&&(c.mor??65)<40?`<p style="margin-bottom:0"><b>${esc(c.n)} is unhappy</b> and is not leading well.</p>`:''}</div>`}
+// ---------- end-of-season awards
+function seasonAwards(){S.awards=S.awards||[];const lg=myLg();let a=S.awards.find(x=>x.s===S.season&&x.lg===lg);if(a)return a;
+ const ps=[];for(const t of inLg(lg))for(const p of t.pl)if(p.st&&p.st.a)ps.push([p,t]);if(!ps.length)return null;
+ const mx=Math.max(...ps.map(x=>x[0].st.a)),mn=Math.max(3,Math.round(mx*.4)),sc=p=>p.st.m*4+p.st.t*2+p.st.p*.12+p.st.a*.6+p.ovr*.25;
+ const el=ps.filter(x=>x[0].st.a>=mn),by=(L,f)=>L.length?[...L].sort((a,b)=>f(b[0])-f(a[0]))[0]:null,nm=x=>x?[x[0].n,x[1].n,x[1].id]:null;
+ const poy=by(el,sc),yp=by(el.filter(x=>x[0].age<=21),sc),tr=by(ps,p=>p.st.t*100+p.st.a),pt=by(ps,p=>p.st.p*100+p.st.a);
+ const used=new Set(),tots=SLOTS.map(s=>{let b=null,bv=-1;for(const x of el){const p=x[0];if(used.has(p)||p.g!==s.g)continue;const v=sc(p)*((p.ps||s.ps)===s.ps?1:.85);if(v>bv){bv=v;b=x}}if(b)used.add(b[0]);return nm(b)});
+ const T=table(lg),ch=S.teams[T[0].id];
+ a={s:S.season,lg,ln:LG[lg].n,poy:nm(poy),yp:nm(yp),tr:tr?[...nm(tr),tr[0].st.t]:null,pt:pt?[...nm(pt),pt[0].st.p]:null,tots,coach:ch.id===S.club?(S.mgr||'You')+', '+ch.n:'The '+ch.n+' head coach'};
+ S.awards.push(a);S.awards=S.awards.slice(-30);if(a.poy&&a.poy[2]===S.club)hl(`${a.poy[0]} named ${a.ln} player of the season`,'n');return a}
+function awardsUI(a,full){if(!a)return '';const w=x=>x?`<b>${esc(x[0])}</b>, ${esc(x[1])}`:'nobody';
+ return `<h3>${esc(a.ln)} awards, season ${a.s}</h3><ul class="news"><li>Player of the season: ${w(a.poy)}</li><li>Young player of the season: ${w(a.yp)}</li><li>Top try scorer: ${w(a.tr)}${a.tr?' ('+a.tr[3]+')':''}</li><li>Top points scorer: ${w(a.pt)}${a.pt?' ('+a.pt[3]+')':''}</li><li>Coach of the season: ${esc(a.coach)}</li></ul>
+ <details${full?' open':''}><summary>Team of the season</summary><ol class="tops">${a.tots.map((x,i)=>`<li>${SLOTS[i].n}: ${w(x)}</li>`).join('')}</ol></details>`}
+function awardsHist(){const A=(S.awards||[]).slice().reverse();if(!A.length)return '';return `<div class="card" style="margin-top:18px">${awardsUI(A[0])}${A.length>1?`<h3>Past players of the season</h3><ul class="news">${A.slice(1,12).map(a=>`<li>Season ${a.s}, ${esc(a.ln)}: ${a.poy?esc(a.poy[0])+' ('+esc(a.poy[1])+')':'none'}</li>`).join('')}</ul>`:''}</div>`}
+// ---------- scouting network
+const SCREG={any:'Anywhere',low:'English lower leagues',eng:'Premiership',fr:'France (Top 14)',urc:'URC',sr:'Super Rugby',fa:'Free agents'};
+const SCLV=[['No scouts','You only see what everyone sees.'],['Part-time scout','One report after each round. Potential estimates are rough.'],['Scouting team','Two reports a round, and sharper estimates.'],['Full network','Three reports a round, close to exact.']];
+const scoutCost=l=>Math.round([0,40,100,180][l]*TMUL(me()));
+const scInit=()=>S.sc=S.sc||{lvl:0,reg:'any',g:'',rep:[]};
+function scPool(){const r=S.sc.reg;if(r==='fa')return S.fa.map(p=>[p,null]);return allPlayers().filter(([p,t])=>t&&t.id!==S.club&&(r==='any'||(r==='low'?['champ','nl1','n2n','n2e','n2w'].includes(t.lg):r==='eng'?t.lg==='prem':r==='fr'?t.lg==='top14':t.lg===r)))}
+function scoutTick(news){const sc=scInit();if(!sc.lvl)return;let L=scPool().filter(([p])=>p.age<=24&&p.pot-p.ovr>=5&&!p.gen&&!p.pc&&(!sc.g||p.g===sc.g)&&!sc.rep.some(r=>r.id===p.id));
+ for(let i=0;i<sc.lvl&&L.length;i++){const x=wpick(L,([p])=>Math.max(1,p.pot-60)**2);L=L.filter(y=>y!==x);const p=x[0],e=(4-sc.lvl)*2;sc.rep.unshift({id:p.id,pot:clamp(p.pot+rnd(-e,e),p.ovr,99),r:S.round,s:S.season});
+  if(news&&p.pot>=80)news.push(`Your scouts rate ${p.n}${x[1]?' of '+x[1].n:''} as a real prospect. See Transfers, Scouting.`)}
+ sc.rep=sc.rep.slice(0,15)}
+function scoutUI(){const sc=scInit();
+ let h=`<div class="card"><h3 style="margin-top:0">Scouting network</h3><p class="mut" style="margin-top:0">Scouts look for young players, 24 and under, with room to grow, and estimate how good they could become. The network is paid for once a season.</p><div class="row" style="margin-bottom:10px">${SCLV.map((v,i)=>`<button data-sclvl="${i}" class="${sc.lvl===i?'on':''}">${v[0]}${i?' ('+money(scoutCost(i))+')':''}</button>`).join('')}</div><p class="mut">${SCLV[sc.lvl][1]}</p>
+ <div class="edit"><label>Where to look<select data-scf="reg">${Object.entries(SCREG).map(([k,v])=>`<option value="${k}" ${sc.reg===k?'selected':''}>${v}</option>`).join('')}</select></label><label>Position<select data-scf="g"><option value="">Any</option>${Object.entries(GROUPS).map(([k,v])=>`<option value="${k}" ${sc.g===k?'selected':''}>${v}</option>`).join('')}</select></label></div></div>`;
+ const AP=new Map(allPlayers().map(x=>[x[0].id,x]));for(const p of S.fa)AP.set(p.id,[p,null]);
+ const R2=sc.rep.map(r=>AP.has(r.id)?[...AP.get(r.id),r]:null).filter(x=>x&&(!x[1]||x[1].id!==S.club));
+ return h+(R2.length?`<h3>Scout reports</h3>`+trHead+R2.map(([p,t,r])=>trRow(p,t).replace('</button>',`</button><br><span class="mut">Could reach about ${r.pot}. Reported season ${r.s}, round ${r.r}.</span>`)).join('')+'</tbody></table></div>':`<p class="mut">${sc.lvl?'Reports arrive after each round.':'Hire scouts to start getting reports.'}</p>`)}
 // ---------- grounds, attendance, finances
 const TBASE={prem:.86,champ:.5,nl1:.45,n2n:.42,n2e:.42,n2w:.42,urc:.62,top14:.88,sr:.55};
 const stdPrice=t=>({1:32,2:18,3:12,4:10})[LG[t.lg]?.tier]||15;
@@ -724,7 +788,7 @@ function up5(){if(!S||!S.teams)return;for(const t of S.teams){if(t.gd)continue;c
  if(!S.stad&&S.teams[S.club]){const t=me();S.stad={price:stdPrice(t),hosp:0,fan:0,build:null,last:null,sg:0}}
  if(S.stad&&!S.stad.adj&&S.inc&&S.teams[S.club]){const t=me();S.stad.adj=1;const exp=Math.round(t.cap*(TBASE[t.lg]??.45)*stdPrice(t)*rounds(t.lg)/2/1000);S.inc=Math.max(Math.round(bill()*.4),S.inc-exp)}}
 function attOf(h,a,noR){const cap=h.cap||1500;let f=TBASE[h.lg]??.45;const T=table(h.lg),n=T.length||14,pos=T.findIndex(x=>x.id===h.id);
- if(S.round>0&&pos>=0)f*=1.1-.2*pos/Math.max(1,n-1);if(a&&a.str>h.str+3)f*=1.08;if(a&&h.reg&&a.reg===h.reg)f*=1.05;
+ if(S.round>0&&pos>=0)f*=1.1-.2*pos/Math.max(1,n-1);if(a&&a.str>h.str+3)f*=1.08;if(a&&h.reg&&a.reg===h.reg)f*=1.05;if(a&&derbyOf(h,a))f*=1.25;
  if(h.id===S.club&&S.stad)f*=Math.pow(stdPrice(h)/S.stad.price,.75)*(1+(S.stad.fan||0)*.04);
  return clamp(Math.round(cap*f*(noR?.99:.94+R()*.1)),Math.round(cap*.06),cap)}
 const HOSPV=t=>Math.max(1,Math.round(6*TMUL(t)));
@@ -747,10 +811,10 @@ const INJ=[['a dead leg',1,1,5],['an ankle sprain',1,3,5],['a hamstring strain',
 const morN=v=>v>=85?'Delighted':v>=70?'Happy':v>=55?'Content':v>=35?'Unhappy':'Angry';
 const morUI=p=>{const v=Math.round(p.mor??65);return `<span class="pill ${v<35?'i':v>=70?'s':''}">${morN(v)}</span>`};
 function moraleAfter(m,sd,t){const won=(sd===m.H?m.hs-m.as:m.as-m.hs),xs=new Set(sd.all.map(p=>p.id)),top=new Set([...t.pl].filter(p=>!p.inj).sort((a,b)=>b.ovr-a.ovr).slice(0,18).map(p=>p.id)),out=[];
- for(const p of t.pl){let v=p.mor??65;if(xs.has(p.id)){v+=won>0?3:won===0?1:-3;p.om=0;if(p.prom){p.prom=0;v+=3}}else if(!p.inj){p.om=(p.om||0)+1;v-=top.has(p.id)&&p.om>=2?4:1;if(p.prom){p.prom--;if(!p.prom){v-=25;out.push(p.n+' says you broke your promise of more game time.')}}}
+ for(const p of t.pl){let v=p.mor??65;if(xs.has(p.id)){v+=(won>0?3:won===0?1:-3)*(m.der?2:1)+capB(t);p.om=0;if(p.prom){p.prom=0;v+=3}}else if(!p.inj){p.om=(p.om||0)+1;v-=top.has(p.id)&&p.om>=2?4:1;if(p.prom){p.prom--;if(!p.prom){v-=25;out.push(p.n+' says you broke your promise of more game time.')}}}
   if(p.fo)p.fo--;v+=(65-v)*.12;p.mor=clamp(Math.round(v),5,100)}return out}
 const teamMor=t=>Math.round(t.pl.reduce((a,p)=>a+(p.mor??65),0)/Math.max(1,t.pl.length));
-function falloutEvt(){const u=me().pl.filter(p=>!p.loan&&!p.pc&&(p.mor??65)<32&&!p.fo);if(!u.length)return null;const p=u.sort((a,b)=>b.ovr-a.ovr)[0];p.fo=6;
+function falloutEvt(){const u=me().pl.filter(p=>!p.loan&&!p.pc&&(p.mor??65)<32-3*(S.ldr||[]).length&&!p.fo);if(!u.length)return null;const p=u.sort((a,b)=>b.ovr-a.ovr)[0];p.fo=6;
  return {id:'fall',p:p.id,txt:`${p.n} is unhappy about ${p.om>=2?'not being picked':'the way things are going'} and has spoken to the local paper. They want to see you.`,o:[['prom','Promise more game time'],['tlk','Clear the air one to one'],['fine','Fine them for talking to the press'],['sell','Let them leave']]}}
 // ---------- press conference
 const PRESS={win:{q:'"A good day for you. What pleased you most?"',o:{praise:'"The whole squad was outstanding."',star:'"{pom} was special today."',calm:'"We did a job. There is a lot to work on."'}},
@@ -802,14 +866,14 @@ function applyMatches(ms,news){
  for(const m of ms){if(!m.cup)S.res.push({lg:m.lg,round:m.round,h:m.H.t.id,a:m.A.t.id,hs:m.hs,as:m.as,ht:m.ht,at:m.at});
   for(const sd of [m.H,m.A]){const t=sd.t,xs=new Set(sd.all.map(p=>p.id)),mine=t.id===S.club;
    for(const p of t.pl){if(p.inj)p.inj--;
-    if(xs.has(p.id)){p.run=(p.run||0)+1;p.fit=clamp(p.fit-rnd(10,18)-(sd.tempo?6:0)-(p.run>=3?5:0)+(mine&&S.train==='fit'?6:0),35,100)}
+    if(xs.has(p.id)){p.run=(p.run||0)+1;p.fit=clamp(p.fit-rnd(10,18)-(sd.tempo?6:0)-(m.wx&&m.wx.id==='hot'?4:0)-(p.run>=3?5:0)+(mine&&S.train==='fit'?6:0),35,100)}
     else{p.run=0;p.fit=clamp(p.fit+15+(mine&&S.train==='fit'?8:0),0,100)}
     if(p.age<=25&&p.ovr<p.pot&&!p.pc){let c=.1;if(mine){if(S.train!=='fit'&&(FWD.includes(p.g)===(S.train==='fwd')))c+=.2;if(xs.has(p.id))c+=.06;if(S.train==='fit')c=0}if(R()<c){p.ovr++;if(mine&&news)news.push(p.n+' improved to '+p.ovr+'.')}}
     else if(mine&&p.age>=31&&R()<.03)p.ovr=Math.max(35,p.ovr-1)}
    for(const p of sd.on.keys())p.fit=clamp(p.fit+8,0,100);
    for(const p of sd.all){const s=p.st||(p.st={a:0,t:0,p:0,m:0});s.a++;s.t+=m.tr.get(p)||0;s.p+=m.pts.get(p)||0;if(m.pom===p)s.m++}
    for(const p of m.inj)if(t.pl.includes(p)){const j=wpick(INJ,x=>x[3]);p.inj=rnd(j[1],j[2])+(p.fit<60&&j[2]<10?1:0);p.injT=j[0];if(mine&&news)news.push(`${p.n} has ${j[0]} and will be out for ${p.inj} week${p.inj>1?'s':''}.`)}
-   if(mine&&!S.pc){const mo=moraleAfter(m,sd,t);if(news)news.push(...mo)}}
+   if(mine&&!S.pc){const mo=moraleAfter(m,sd,t);if(news)news.push(...mo)}if(mine&&news&&m.der){const w=sd===m.H?m.hs-m.as:m.as-m.hs;news.push(w>0?`Derby win! Bragging rights in the ${m.der}.`:w<0?`Defeat in the ${m.der}. The fans are hurting.`:`The ${m.der} ends level.`);if(w>0)hl(`${t.n} win the ${m.der}`,'n')}}
   if(m.H.t.id===S.club||m.A.t.id===S.club)record(m)}}
 function record(m){const us=m.H.t.id===S.club,my=us?m.hs:m.as,th=us?m.as:m.hs,op=(us?m.A:m.H).t.n,d=my-th,tag=` v ${op}, season ${S.season}`;
  const set=(k,v,txt)=>{if(!S.rec[k]||v>S.rec[k].v)S.rec[k]={v,txt}};
@@ -840,7 +904,7 @@ function doEvent(k){const e=S.evt;if(!e)return;const t=me(),p=e.p!=null?byId(t,e
  S.evt=null;S.news=[...out,...S.news];save();render()}
 const evUI=()=>S.evt?`<div class="card" style="border:2px solid var(--acc)"><h3>Decision needed</h3><p style="margin:6px 0 10px">${esc(S.evt.txt)}</p><div class="row">${S.evt.o.map(([k,v])=>`<button data-cev="${k}">${esc(v)}</button>`).join('')}</div></div>`:'';
 function applyRound(earn,out){const news=[];applyMatches(live.res,news);headlines(live.res,0);
- S.budget+=earn;S.round++;up4();refreshMarket(2);aiBidsForMine(news);payWages();acadTick();boardRound(out,news);
+ S.budget+=earn;S.round++;up4();refreshMarket(2);aiBidsForMine(news);payWages();acadTick();scoutTick(news);boardRound(out,news);
  if(live.ch.length)news.unshift(...live.ch);
  const left=rounds(myLg())-S.round,ex=me().pl.filter(p=>p.con<=1).length;
  if((left===6||left===2)&&ex)news.push(ex+(ex>1?' players are':' player is')+' out of contract this summer. Renew them on the Squad tab or they will leave.');
@@ -866,10 +930,10 @@ function seasonReview(){seasonSummary();const lg=myLg(),T=table(lg),pos=T.findIn
  const mv=movements(),mine=mv.find(x=>x.t.id===S.club);
  const verdict=mine?(LG[mine.to].tier<LG[mine.from].tier?`Promoted to the ${LG[mine.to].n}!`:`Relegated to the ${LG[mine.to].n}.`):pos===1?'Champions!':pos<=3?'A top-three finish.':pos<=T.length/2?'A solid season in the top half.':'A tough year.';
  const cups=Object.values(S.cups).map(c=>`<li>${esc(c.n)}: won by ${c.win!=null?esc(S.teams[c.win].n):'nobody'}</li>`).join('');
- const ex=me().pl.filter(p=>p.con<=1);
+ const ex=me().pl.filter(p=>p.con<=1),aw=seasonAwards();
  $('#ov').innerHTML=`<div class="ov"><div class="box"><div class="board" style="grid-template-columns:auto minmax(0,1fr)">${crest(champ,64)}<div style="text-align:left"><div class="clk">Season ${S.season} ${esc(LG[lg].n)} champions</div><b style="font-size:28px">${esc(champ.n)}</b></div></div>
  <h2 style="margin-top:16px">You finished ${ord(pos)}. ${esc(verdict)}</h2><p><b>The board:</b> ${esc(S.verdict||'')}</p>${S.sacked?'':`<p>End-of-season prize money: <b>${money(prize)}</b>.</p>`}
- <h3>Cups</h3><ul class="news">${cups}</ul>
+ ${awardsUI(aw)}<h3>Cups</h3><ul class="news">${cups}</ul>
  <h3>Promotion and relegation</h3><ul class="news">${mv.map(x=>`<li${x.t.id===S.club?' style="font-weight:700"':''}>${esc(x.t.n)}: ${LG[x.to].tier<LG[x.from].tier?'up':'down'} to the ${esc(LG[x.to].n)}</li>`).join('')||'<li>No changes this year.</li>'}</ul>
  ${!S.sacked&&ex.length?`<p><b>Leaving on free transfers:</b> ${esc(ex.map(p=>p.n).join(', '))}. Close this and renew them on the Squad tab if you want to keep them.</p>`:''}
  <p class="mut">Next season every player ages a year. Young players grow, veterans decline, players aged 35 retire, and new youngsters join your academy.</p>
@@ -890,7 +954,7 @@ function seasonSummary(){if(S.sumDone===S.season)return;S.sumDone=S.season;
  S.hist.push({s:S.season,lg:LG[lg].n,pos,n:T.length,w:rec.w,d:rec.d,l:rec.l,pts:rec.pts,cups,top:ts&&ts.st.t?`${ts.n} (${ts.st.t})`:'',mv:up?'promoted':down?'relegated':''});
  const roll={s:S.season,lg:{},cup:{}};for(const l in LG){const T0=table(l)[0];if(T0)roll.lg[l]=S.teams[T0.id].n};for(const k in S.cups)roll.cup[k]=S.cups[k].win!=null?S.teams[S.cups[k].win].n:'';S.roll.push(roll);
  S.verdict=v;save()}
-function newSeason(prize){const news=[];S.budget+=prize;const oldT=tier(me());S.lastPos={};for(const l in LG)table(l).forEach((x,i)=>S.lastPos[x.id]=i);
+function newSeason(prize){const news=[];S.budget+=prize;if(S.sc&&S.sc.lvl){S.budget-=scoutCost(S.sc.lvl);news.push('Scouting network renewed for '+money(scoutCost(S.sc.lvl))+'.')}const oldT=tier(me());S.lastPos={};for(const l in LG)table(l).forEach((x,i)=>S.lastPos[x.id]=i);
  for(const x of movements()){x.t.lg=x.to;x.t.str=Math.round((x.t.str+TIERBASE[LG[x.to].tier])/2);if(x.t.id===S.club)news.push((LG[x.to].tier<LG[x.from].tier?'Promoted':'Relegated')+' to the '+LG[x.to].n+'.')}
  if(tier(me())!==oldT){S.inc=Math.round(S.inc*wn(tier(me()))/wn(oldT));news.push('Club income is now '+money(S.inc)+' a season.')}
  up4();returnLoans(news);me().pl=me().pl.filter(p=>{if(p.con==null||p.pc)return true;p.con--;if(p.con<=0){news.push(p.n+' left when their contract ran out.');p.w=null;p.con=null;S.fa.push(p);return false}return true});S.bids=[];
@@ -992,7 +1056,7 @@ function vStats(){const lg=viewLg||myLg(),ps=[];for(const t of inLg(lg))for(cons
  const z={a:0,t:0,p:0,m:0},mine=me().pl.filter(p=>(p.st&&p.st.a)||(p.cr&&p.cr.a)).sort((a,b)=>((b.st||z).a-(a.st||z).a)||((b.cr||z).a-(a.cr||z).a));
  return `<h2>Stats</h2><div class="row" style="margin-bottom:12px">${lgList().map(l=>`<button data-tlg="${l.id}" class="${lg===l.id?'on':''}">${esc(l.n)}</button>`).join('')}</div>
  <div class="mkt"><div class="card"><h3>Top try scorers</h3>${list('t','tries')}</div><div class="card"><h3>Top points scorers</h3>${list('p','points')}</div><div class="card"><h3>Player of the match awards</h3>${list('m','')}</div></div>
- <div class="card" style="margin-top:18px"><h3>Your squad</h3><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th class="n">Apps</th><th class="n">Tries</th><th class="n">Points</th><th class="n">Player of the match</th><th class="n">All-time apps</th><th class="n">All-time tries</th></tr></thead><tbody>
+ ${awardsHist()}<div class="card" style="margin-top:18px"><h3>Your squad</h3><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th class="n">Apps</th><th class="n">Tries</th><th class="n">Points</th><th class="n">Player of the match</th><th class="n">All-time apps</th><th class="n">All-time tries</th></tr></thead><tbody>
  ${mine.map(p=>{const s=p.st||z,c=p.cr||z;return `<tr><td><b>${esc(p.n)}</b></td><td class="n">${s.a}</td><td class="n">${s.t}</td><td class="n">${s.p}</td><td class="n">${s.m}</td><td class="n">${c.a+s.a}</td><td class="n">${c.t+s.t}</td></tr>`}).join('')||'<tr><td>No matches played yet.</td></tr>'}</tbody></table></div><p class="mut">All-time figures count every match in this save, including for other clubs.</p></div>`}
 function vClub(){const b=S.board,wb=bill(),net=Math.round((S.inc-wb)/rounds(myLg()));
  const RN={bw:['Biggest win',''],bl:['Heaviest defeat',''],mp:['Most points in a match',''],mt:['Most tries by a player in a match',' tries'],st:['Most tries in a season',' tries'],sp:['Most points in a season',' points']};
@@ -1177,6 +1241,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(d.tempo!=null){(mode==='intl'?I:S).pb=null;(mode==='intl'?I:S).tempo=+d.tempo;saveAny();render();return}
  if(d.train){S.train=d.train;save();render();return}
  if(d.closed!=null){S.closed=+d.closed;save();render();return}
+ if(d.sclvl!=null){const l=+d.sclvl,sc=scInit();if(l>sc.lvl){const c=scoutCost(l)-scoutCost(sc.lvl);if(S.budget<c){alertBox('You cannot afford that.');return}S.budget-=c}sc.lvl=l;save();render();return}
  if(d.tv){up4();S.tf.v=d.tv;save();render();return}
  if(d.tview){tView(+d.tview);return}
  if(d.short){const id=+d.short;S.short=S.short.includes(id)?S.short.filter(x=>x!==id):[...S.short,id];save();if($('#ov').innerHTML&&!b.closest('table'))tView(id);else render();return}
@@ -1220,7 +1285,7 @@ document.addEventListener('input',e=>{const el=e.target;if(el.id==='mgrName'){ne
  if(el.id==='edN'){S.teams[S.editT??S.club].n=el.value||'Unnamed';save()}
  else if(el.id==='edC1'||el.id==='edC2'){S.teams[S.editT??S.club][el.id==='edC1'?'c1':'c2']=el.value;save()}
  else if(el.dataset.pn){const p=S.teams[S.editT??S.club].pl.find(x=>x.id===+el.dataset.pn);if(p){p.n=el.value||'Unnamed';save()}}});
-document.addEventListener('change',e=>{if(e.target.id==='pcPos'){pcPos=e.target.value;return}if(e.target.id==='impSave'&&e.target.files[0]){const rd=new FileReader();rd.onload=()=>{try{const x=JSON.parse(rd.result);if(x&&x.v===2&&x.teams){const fr=[1,2,3,4,5].find(n=>!slotInfo(n));if(fr){save();slot=fr;KEY=skey(fr);try{localStorage.setItem('rugbymgr.slot',fr)}catch(e){}}S=x;upgrade();up4();save();tab='match';render();window.scrollTo(0,0)}else alertBox('That file is not a rugby manager save.')}catch(err){alertBox('That file could not be read.')}};rd.readAsText(e.target.files[0]);return}if(e.target.dataset&&e.target.dataset.tf){S.tf[e.target.dataset.tf]=e.target.value;save();render();return}if(e.target.id==='edB'&&e.target.files[0]){const f=e.target.files[0],rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,112/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.teams[S.editT??S.club].badge=c.toDataURL('image/png');save();render()};im.src=rd.result};rd.readAsDataURL(f);return}if(e.target.id==='edT'){S.editT=+e.target.value;render()}else if(e.target.closest('#app')&&tab==='edit'&&e.target.tagName==='INPUT'){render()}});
+document.addEventListener('change',e=>{if(e.target.id==='pcPos'){pcPos=e.target.value;return}if(e.target.id==='impSave'&&e.target.files[0]){const rd=new FileReader();rd.onload=()=>{try{const x=JSON.parse(rd.result);if(x&&x.v===2&&x.teams){const fr=[1,2,3,4,5].find(n=>!slotInfo(n));if(fr){save();slot=fr;KEY=skey(fr);try{localStorage.setItem('rugbymgr.slot',fr)}catch(e){}}S=x;upgrade();up4();save();tab='match';render();window.scrollTo(0,0)}else alertBox('That file is not a rugby manager save.')}catch(err){alertBox('That file could not be read.')}};rd.readAsText(e.target.files[0]);return}if(e.target.dataset&&e.target.dataset.capt!=null){S.capt=+e.target.value;capFix();save();render();return}if(e.target.dataset&&e.target.dataset.ldr!=null){S.ldr=S.ldr||[];S.ldr[+e.target.dataset.ldr]=e.target.value===''?null:+e.target.value;S.ldr=S.ldr.filter(x=>x!=null);capFix();save();render();return}if(e.target.dataset&&e.target.dataset.scf){scInit()[e.target.dataset.scf]=e.target.value;save();render();return}if(e.target.dataset&&e.target.dataset.tf){S.tf[e.target.dataset.tf]=e.target.value;save();render();return}if(e.target.id==='edB'&&e.target.files[0]){const f=e.target.files[0],rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,112/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.teams[S.editT??S.club].badge=c.toDataURL('image/png');save();render()};im.src=rd.result};rd.readAsDataURL(f);return}if(e.target.id==='edT'){S.editT=+e.target.value;render()}else if(e.target.closest('#app')&&tab==='edit'&&e.target.tagName==='INPUT'){render()}});
 
 function start(d){S=(d&&d.S&&d.S.v===2&&d.S)||load();upgrade();up4();addWorld();I=(d&&d.I&&d.I.v===1&&d.I)||iload();fillPs();render()}
 window.claude?.hot?.snapshot?.(()=>({S,I}));
