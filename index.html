@@ -350,6 +350,20 @@ const PCPOS={P:['FR','Prop'],H:['FR','Hooker'],L:['LK','Lock'],B:['BR','Back row
 const mgrN=()=>S&&S.mgr?S.mgr:'The manager';
 // ---- headlines ----
 function hl(t,k){S.hl=S.hl||[];S.hl.unshift({s:S.season,r:S.round,t,k:k||'n'});S.hl=S.hl.slice(0,80)}
+const TOTWS=['P','H','P','L','L','B','B','B','S','FH','W','C','C','W','FB'];
+function rateMatch(m){if(m.rt)return m.rt;const rt=new Map(),d=m.hs-m.as;
+ for(const [sd,sg] of [[m.H,1],[m.A,-1]]){const all=sd.all||[];if(!all.length)continue;const avg=all.reduce((a,p)=>a+p.ovr,0)/all.length;
+  for(const p of all){let r=6+(p.ovr-avg)/16+Math.max(-1.1,Math.min(1.1,sg*d/26))+(m.imp.get(p)||0)*.22+((ph(p.n+':'+m.hs+':'+m.as+':'+S.round)>>>2)%13-6)/10+(p===m.pom?.7:0);if(r>7.5)r=7.5+(r-7.5)*.55;rt.set(p,Math.max(3,Math.min(10,Math.round(r*2)/2)))}}
+ m.rt=rt;return rt}
+function rateRound(ms,cup){const mine=ms.find(m=>m.H.t.id===S.club||m.A.t.id===S.club);
+ if(mine){const rt=rateMatch(mine),sd=mine.H.t.id===S.club?mine.H:mine.A;S.lastRt={s:S.season,r:S.round+1,op:(sd===mine.H?mine.A:mine.H).t.n,sc:mine.H.t.id===S.club?[mine.hs,mine.as]:[mine.as,mine.hs],rows:(sd.all||[]).map(p=>[p.n,p.ps||'',rt.get(p),mine.tr.get(p)||0,p===mine.pom?1:0])}}
+ if(cup)return;const lg=myLg(),pool=[];for(const m of ms){if(m.H.t.lg!==lg)continue;const rt=rateMatch(m);for(const sd of [m.H,m.A])for(const p of sd.all||[])pool.push({p,t:sd.t,r:rt.get(p)})}
+ if(pool.length<15)return;pool.sort((a,b)=>b.r-a.r||b.p.ovr-a.p.ovr);const used=new Set(),xv=[];
+ for(const sl of TOTWS){let c=pool.find(x=>!used.has(x.p)&&x.p.ps===sl)||pool.find(x=>!used.has(x.p));used.add(c.p);xv.push([sl,c.p.n,c.t.n,c.r,c.t.id===S.club?1:0])}
+ S.totw={s:S.season,r:S.round+1,lg,xv};const n=xv.filter(x=>x[4]).length;return n}
+const rtc=r=>r>=8?'#2e9d57':r>=6.5?'#8bbf3c':r>=5?'#d6a21e':'#c8452c';
+function rtUI(){const L=S.lastRt;if(!L||!L.rows.length)return '';return `<details class="card" style="margin-top:12px"><summary style="display:block"><b>Player ratings</b>&nbsp;v ${esc(L.op)} (${L.sc[0]}-${L.sc[1]})</summary><table class="rt" style="width:100%;border-collapse:collapse;margin-top:6px">${L.rows.map(r=>`<tr><td style="padding:3px 0">${esc(r[0])}${r[4]?' <span class="mut">(POTM)</span>':''}${r[3]?' <span class="mut">'+r[3]+(r[3]>1?' tries':' try')+'</span>':''}</td><td class="mut" style="text-align:right;padding-right:8px">${esc(r[1])}</td><td style="width:42px;text-align:center"><b style="display:inline-block;min-width:34px;padding:2px 4px;border-radius:6px;background:${rtc(r[2])};color:#111">${r[2].toFixed(1)}</b></td></tr>`).join('')}</table></details>`}
+function totwUI(){const T=S.totw;if(!T||!T.xv)return '';return `<details class="card" style="margin-top:12px"${T.r===S.round&&T.s===S.season?' open':''}><summary style="display:block"><b>Team of the week</b>&nbsp;<span class="mut">${esc(LG[T.lg]?LG[T.lg].n:'')}, round ${T.r}</span></summary><table style="width:100%;border-collapse:collapse;margin-top:6px">${T.xv.map((x,i)=>`<tr${x[4]?' style="font-weight:700"':''}><td class="mut" style="width:26px">${i+1}</td><td style="padding:3px 0">${esc(x[1])}<br><span class="mut" style="font-size:12px">${esc(x[2])} · ${esc(PSN[x[0]]||x[0])}</span></td><td style="width:42px;text-align:center"><b style="display:inline-block;min-width:34px;padding:2px 4px;border-radius:6px;background:${rtc(x[3])};color:#111">${x[3].toFixed(1)}</b></td></tr>`).join('')}</table></details>`}
 function headlines(ms,cup){if(!ms||!ms.length)return;const nm=t=>t.n,mine=ms.find(m=>m.H.t.id===S.club||m.A.t.id===S.club);
  if(mine){const us=mine.H.t.id===S.club,my=us?mine.hs:mine.as,th=us?mine.as:mine.hs,op=(us?mine.A:mine.H).t,club=me().n,who=S.pc?club:(S.mgr?S.mgr+"'s "+club:club),d=my-th;
   hl(d>=25?`${who} run riot, thrashing ${nm(op)} ${my}-${th}`:d>=8?`${who} beat ${nm(op)} ${my}-${th}`:d>0?`${who} edge past ${nm(op)} ${my}-${th}`:d===0?`${who} held ${my}-${th} by ${nm(op)}`:d>-8?`Heartbreak for ${who}, pipped ${th}-${my} by ${nm(op)}`:`${nm(op)} hammer ${who} ${th}-${my}`,'me')}
@@ -436,7 +450,7 @@ function simSeg(st){const {H,A}=st,a=st.seg*5+1,b=st.seg*5+5;
   else if(u<pT+pP){if(X.tac.pen==='corner'){if(R()<clamp(.32+(X.pack-Y.pack)/40,.15,.55)){const p=wpick(X.ps.slice(0,8),(q,i)=>[1,3,1,1,1,1.5,1.5,2][i]*q.ovr);o.p=p.n;e=tryBy(p,'Penalty to the corner, driving maul, and '+p.n+' touches down!')}else e={ty:'fl',txt:`${X.t.n} kick to the corner, but ${Y.t.n} hold the maul up.`}}
    else if(R()<clamp(.6+(X.kick-Y.def)/60,.35,.92)*st.wx.k){sc(3,0);add(k,1);addP(k,3);e={ty:'pen',txt:fill(pick(L.py),o)}}else e={ty:'fl',txt:fill(pick(L.pn),o)}}
   else if(X.plan==='kick'&&u<pT+pP+.02){sc(3,0);add(k,1.5);addP(k,3);e={ty:'pen',txt:fill(L.dg,o)}}
-  else if(u<pT+pP+.03*(st.der?1.3:1)*(Y.cm||1)*(Y.tac.bd==='comp'?1.5:1)){const p=pick(Y.ps);o.p=p.n;Y.bin=m+10;e={ty:'card',txt:fill(R()<.4?pick(L.tmoyc):L.yc,o)};if(/TMO/.test(e.txt))e.ban='TMO: YELLOW CARD'}
+  else if(u<pT+pP+.03*(st.der?1.3:1)*(Y.cm||1)*(Y.tac.bd==='comp'?1.5:1)){const p=pick(Y.ps);o.p=p.n;Y.bin=m+10;add(p,-2.5);e={ty:'card',txt:fill(R()<.4?pick(L.tmoyc):L.yc,o)};if(/TMO/.test(e.txt))e.ban='TMO: YELLOW CARD'}
   else if(R()<.4){o.p=pick(R()<.5?X.ps:Y.ps).n;e={ty:'fl',txt:fill(pick(L.fl),o)}}
   else if(st.cm&&R()<.75){const a2=pick(X.ps);o.p=a2.n;o.q=pick(X.ps.filter(z=>z!==a2)).n;e={ty:'cm',txt:fill(pick(L.cm),o)}}
   if(e){e.m=m;e.hs=st.hs;e.as=st.as;e.sd=home?'h':'a';st.ev.push(e)}
@@ -538,7 +552,7 @@ function vMatch(){
  <p class="mut" style="margin:6px 0 0">${TRAIN[S.train].d}</p></div>
  <button class="go" data-act="play" style="width:100%;min-height:56px;margin-bottom:18px">Play match</button>
  ${S.pc?`<p style="margin:-8px 0 18px"><b>${esc(pcStatus())}</b></p>`:`<p class="mut" style="margin:-8px 0 18px">Board objective: ${esc(S.board.txt)}. Confidence ${S.board.conf}%.</p>`}
- ${hlUI()}${evUI()}<div class="card"><h3>Club news</h3><ul class="news">${S.news.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+ ${hlUI()}${totwUI()}${rtUI()}${evUI()}<div class="card"><h3>Club news</h3><ul class="news">${S.news.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
  ${lastR.length?`<h3 style="margin-top:12px">Last round in the ${esc(LG[myLg()].n)}</h3>${lastR.map(resRow).join('')}`:''}</div>
  </section></div>`}
 function resRow(r){return `<div class="res${r.h===S.club||r.a===S.club?' me':''}"><span>${esc(S.teams[r.h].n)}</span><b>${r.hs} - ${r.as}</b><span>${esc(S.teams[r.a].n)}</span></div>`}
@@ -1244,7 +1258,7 @@ function finish(){if(live.done)return;live.done=true;
  const tot=(m.pos[0]+m.pos[1])||1,ph=Math.round(m.pos[0]/tot*100);
  $('#lctl').innerHTML=`<div style="width:100%"><p class="mut" style="margin:0 0 6px">Possession ${ph}% - ${100-ph}%. Tries ${m.ht} - ${m.at}.</p><h3>${out==='win'?'Victory!':out==='draw'?'A draw.':'Defeat.'} ${my}-${th}${m.et?' after extra time':''}</h3>
  <p style="margin:6px 0">Player of the match: <b>${esc(m.pom.n)}</b> (${esc((m.H.all.includes(m.pom)?m.H:m.A).t.n)}).${earn?' Prize money '+money(earn)+'.':''}</p>
- <ul class="news">${news.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>${pressUI(out,m)}<button class="go" data-act="cont">Continue</button></div>`}
+ <ul class="news">${news.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>${live.intl?'':rtUI()}${pressUI(out,m)}<button class="go" data-act="cont">Continue</button></div>`}
 function applyMatches(ms,news){
  for(const m of ms){if(!m.cup)S.res.push({lg:m.lg,round:m.round,h:m.H.t.id,a:m.A.t.id,hs:m.hs,as:m.as,ht:m.ht,at:m.at});
   for(const sd of [m.H,m.A]){const t=sd.t,xs=new Set(sd.all.map(p=>p.id)),mine=t.id===S.club;
@@ -1286,7 +1300,7 @@ function doEvent(k){const e=S.evt;if(!e)return;const t=me(),p=e.p!=null?byId(t,e
  else if(e.id==='derby'){if(k==='rest'){for(const x of t.pl)x.fit=Math.min(100,x.fit+10);out.push('The players are fresh for the derby.')}else{for(const x of t.pl)if(x.age<=24&&R()<.15)x.ovr++;for(const x of t.pl)x.fit=Math.max(40,x.fit-6);out.push('A hard week. The young players learn a lot, but legs are heavy.')}}
  S.evt=null;S.news=[...out,...S.news];save();render()}
 const evUI=()=>S.evt?`<div class="card" style="border:2px solid var(--acc)"><h3>Decision needed</h3><p style="margin:6px 0 10px">${esc(S.evt.txt)}</p><div class="row">${S.evt.o.map(([k,v])=>`<button data-cev="${k}">${esc(v)}</button>`).join('')}</div></div>`:'';
-function applyRound(earn,out){const news=[];applyMatches(live.res,news);headlines(live.res,0);
+function applyRound(earn,out){const news=[];applyMatches(live.res,news);headlines(live.res,0);{const n=rateRound(live.res,0);if(n)news.push(n===1?'One of your players made the Team of the Week.':n+' of your players made the Team of the Week.')}
  S.budget+=earn;S.round++;up4();refreshMarket(2);aiBidsForMine(news);payWages();acadTick();scoutTick(news);boardRound(out,news);
  if(live.ch.length)news.unshift(...live.ch);
  const left=rounds(myLg())-S.round,ex=me().pl.filter(p=>p.con<=1).length;
@@ -1297,7 +1311,7 @@ function applyRound(earn,out){const news=[];applyMatches(live.res,news);headline
  S.news.unshift('You are '+ord(posOf(S.club))+' in the '+LG[myLg()].n+' after round '+S.round+'.');
  if(S.pc){pcAfter(live.mine);S.news=S.news.filter(n=>!/improved to|is injured for|out of contract/.test(n)||n.includes(pcP()?.n||'~'))}
  fixXV();save();return S.news.slice(1)}
-function afterCup(){const news=[];cupRound(live.cup,live.res,news);headlines(live.res,1);if(S.pc)pcAfter(live.mine);if(live.ch.length)news.unshift(...live.ch);S.news=news.length?[...news]:['Cup week is over.'];fixXV();save();return news}
+function afterCup(){const news=[];cupRound(live.cup,live.res,news);headlines(live.res,1);rateRound(live.res,1);if(S.pc)pcAfter(live.mine);if(live.ch.length)news.unshift(...live.ch);S.news=news.length?[...news]:['Cup week is over.'];fixXV();save();return news}
 
 function movements(){const mv=[];if(S.classic)return mv;const tb={};for(const lg in LG)tb[lg]=table(lg).map(x=>S.teams[x.id]);
  const up=(lg,n)=>n?tb[lg].slice(0,n):[],down=(lg,n)=>n?tb[lg].slice(-n):[];
