@@ -152,6 +152,18 @@ details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;fo
 .mgpick{display:flex;gap:8px;margin-top:6px}.mgpick button{flex:1;min-height:52px;font-weight:700}
 .hl li.cm,#feed li.cm{font-weight:400}#feed li.cm{color:#5a6b60;font-size:14px}
 .mgbig{font:700 18px Oswald,sans-serif;text-align:center;margin:4px 0 0}
+.clipbg{position:fixed;inset:0;z-index:90;background:#000a;display:flex;align-items:center;justify-content:center;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.clip{width:min(380px,100%);max-height:88vh;overflow:hidden;background:#f3ecd9;color:#1b1a17;padding:14px 16px 12px;box-shadow:0 18px 50px #000c;font-family:Georgia,"Times New Roman",serif;transform:rotate(-2.5deg);animation:clipin .7s cubic-bezier(.2,1.4,.4,1) both;clip-path:polygon(0 1%,4% 0,9% 1.2%,15% .2%,22% 1%,30% 0,38% 1.1%,47% .3%,55% 1%,63% 0,71% 1.2%,80% .2%,88% 1%,95% 0,100% 1%,99.4% 50%,100% 99%,94% 100%,86% 98.9%,77% 99.8%,68% 99%,59% 100%,50% 98.8%,41% 99.9%,32% 99%,23% 100%,14% 98.9%,6% 99.8%,0 99%,.6% 50%)}
+@keyframes clipin{0%{transform:scale(.2) rotate(-200deg);opacity:0}100%{transform:scale(1) rotate(-2.5deg);opacity:1}}
+.clip .mast{text-align:center;font-family:"Old English Text MT","UnifrakturMaguntia",Georgia,serif;font-size:26px;border-bottom:3px double #1b1a17;padding-bottom:2px}
+.clip .dl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid #1b1a17;padding:3px 0;margin-bottom:8px}
+.clip .hd{font-family:Oswald,Impact,sans-serif;font-size:30px;line-height:1.02;text-transform:uppercase;margin:4px 0 8px}
+.clip .ph{height:110px;display:flex;align-items:center;justify-content:center;gap:14px;filter:grayscale(1) contrast(1.15);background:repeating-radial-gradient(circle at 30% 40%,#0002 0 1px,transparent 1px 4px),#cfc8b4;margin-bottom:6px}
+.clip .ph b{font-family:Oswald,sans-serif;font-size:40px;color:#111}
+.clip .cap{font-size:11px;font-style:italic;margin:0 0 6px}
+.clip .bd{font-size:13px;line-height:1.35;columns:2;column-gap:14px;column-rule:1px solid #1b1a1755;margin:0;text-align:left;hyphens:auto}
+.clip .also{font-size:12px;border-top:1px solid #1b1a17;margin-top:8px;padding-top:5px}
+.clip .tap{font-family:system-ui,sans-serif;font-size:11px;text-align:center;color:#555;margin-top:8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -1214,12 +1226,21 @@ function addFeed(e){const f=$('#feed');if(!f)return;moveBall(e);const li=documen
  const mm=document.createElement('span');mm.className='m';mm.textContent=e.m+"'";const tx=document.createElement('span');tx.textContent=(e.ty==='try'?'TRY! ':'')+e.txt;
  {const pv=live&&live.sc0||[0,0],dh=e.hs-pv[0],da=e.as-pv[1];if(live)live.sc0=[e.hs,e.as];if((dh>0||da>0)&&live&&live.mine){const tn=(dh>0?live.mine.H:live.mine.A).t.n,pt=dh>0?dh:da;tx.textContent+=' ('+tn+' +'+pt+')'}}li.append(mm,tx);f.prepend(li);$('#lsc').textContent=e.hs+' - '+e.as;$('#lclk').textContent=e.ty==='ft'?'Full time':e.ty==='ht'?'Half-time':e.m+' min'}
 function skip(){clearTimeout(live.to);mgStop();live.pause=0;live.noDec=1;live.noMini=1;const m=live.mine;if(!live.ht){while(m.seg<8)simSeg(m);startSecond(null)}while(m.seg<16)simSeg(m);while(live.i<m.ev.length)addFeed(m.ev[live.i++]);finish()}
+const PAPERS=['The Touchline Times','The Evening Scrum','The Daily Lineout','The Weekly Ruck','The Twenty-Two Gazette','The Sunday Maul'];
+function clipShow(m,news,hls){if(localStorage.getItem('rugbymgr.clip')==='off')return;const us=isMe(m.H.t),my=us?m.hs:m.as,th=us?m.as:m.hs,op=(us?m.A:m.H).t,t=me();
+ let h=(hls.find(x=>x.k==='me')||{}).t;if(!h)h=my>th?`${t.n} beat ${op.n} ${my}-${th}`:my<th?`${op.n} beat ${t.n} ${th}-${my}`:`${t.n} and ${op.n} draw ${my}-${th}`;
+ const star=hls.filter(x=>x.k!=='me').map(x=>x.t)[0],pom=m.pom?m.pom.n:'',paper=PAPERS[(S.season*7+S.round)%PAPERS.length];
+ const tryS=[];for(const sd of [m.H,m.A])for(const p of sd.all){const n=m.tr.get(p)||0;if(n)tryS.push(p.n+(n>1?' ('+n+')':''))}
+ const body=`${my>th?'It was a day to remember':my<th?'It was a day to forget':'Honours even'} for ${esc(t.n)}${S.mgr&&!S.pc?' and '+esc(S.mgr):''}. ${tryS.length?'Tries came from '+esc(tryS.slice(0,6).join(', '))+'. ':'Neither side could find the line. '}${pom?esc(pom)+' was named player of the match. ':''}${esc((news.find(n=>/table|top|bottom|place|position/i.test(n))||news[0]||'').slice(0,160))}`;
+ const d=document.createElement('div');d.className='clipbg';d.innerHTML=`<div class="clip" role="dialog" aria-label="Newspaper headline"><div class="mast">${esc(paper)}</div><div class="dl"><span>Season ${S.season}</span><span>Round ${S.round}</span><span>Price 50p</span></div><div class="hd">${esc(h)}</div><div class="ph">${crest(m.H.t,46)}<b>${m.hs} - ${m.as}</b>${crest(m.A.t,46)}</div><p class="cap">${esc(m.H.t.n)} v ${esc(op===m.H.t?t.n:op.n)}${m.et?', after extra time':''}.</p><p class="bd">${body}</p>${star?`<div class="also"><b>Also inside:</b> ${esc(star)}</div>`:''}<div class="tap">Tap to close</div></div>`;
+ const close=()=>{d.remove();clearTimeout(d._t)};d.addEventListener('click',close);d._t=setTimeout(close,9000);document.body.appendChild(d)}
 function finish(){if(live.done)return;live.done=true;
  const m=live.mine,us=isMe(m.H.t),my=us?m.hs:m.as,th=us?m.as:m.hs;
- const out=my>th?'win':my<th?'loss':'draw';let earn=0,news;
+ const out=my>th?'win':my<th?'loss':'draw';let earn=0,news;const hl0=(S.hl||[])[0];
  const gd=live.intl?null:gateDay(m);
  if(live.intl)news=iApply(live.res);else if(live.cup)news=afterCup();else{earn=Math.round(PRIZE[tier(me())]*{win:1,draw:.5,loss:.25}[out]);news=applyRound(earn,out)}
  if(gd)news=[gd,...news];
+ if(!live.intl){const nh=[];for(const x of S.hl||[]){if(x===hl0)break;nh.push(x)}try{clipShow(m,news,nh)}catch(e){}}
  const tot=(m.pos[0]+m.pos[1])||1,ph=Math.round(m.pos[0]/tot*100);
  $('#lctl').innerHTML=`<div style="width:100%"><p class="mut" style="margin:0 0 6px">Possession ${ph}% - ${100-ph}%. Tries ${m.ht} - ${m.at}.</p><h3>${out==='win'?'Victory!':out==='draw'?'A draw.':'Defeat.'} ${my}-${th}${m.et?' after extra time':''}</h3>
  <p style="margin:6px 0">Player of the match: <b>${esc(m.pom.n)}</b> (${esc((m.H.all.includes(m.pom)?m.H:m.A).t.n)}).${earn?' Prize money '+money(earn)+'.':''}</p>
