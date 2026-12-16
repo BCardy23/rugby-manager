@@ -785,12 +785,14 @@ const DECS={
  pen:{w:4,q:'Penalty to you, 30 metres out and just right of the posts.',o:{posts:['Kick at goal','Three points if {k} nails it.'],corner:['Kick to the corner','Lineout and drive. Needs a strong pack.'],tap:['Tap and go','Catch them napping. High risk.'],scrum:['Take the scrum','Squeeze them at the set piece.']}},
  lo:{w:3,q:'Attacking lineout, five metres from their line.',o:{maul:['Driving maul','Trust the pack.'],backs:['Off the top to the backs','Use your strike runners.'],front:['Quick ball to the front','Short throw and pick and go.']}},
  def:{w:2,q:'{Y} have a scrum five metres from your line.',o:{hold:['Stay square and hold','Solid, no risk of a card.'],shove:['Go for the shove','Win a penalty if your pack is stronger, but it can go wrong.'],cover:['Drop a flanker to cover','Stops the backs, weaker against a pushover.']}},
+ knock:{w:1.6,q:'{p} is down holding a hamstring. The physio says it is tight, but playable.',o:{sub:['Take them off','Bring on a replacement now, to be safe.'],on:['Play on','Keep your best team out there. They might pull up.']}},
  yc:{w:1,q:'{Y} lose a player to the sin bin for ten minutes.',o:{run:['Go for tries','Spread it wide while they are a man down.'],tight:['Squeeze them','Keep it tight and build pressure.']}},
  late:{w:0,q:'Penalty in front of the posts in the closing minutes. You trail by {d}.',o:{posts:['Kick the three points','Closer, but you still need more.'],corner:['Kick to the corner','Go for the try.'],tap:['Tap and go','All or nothing.']}}};
 function showDec(){clearTimeout(live.to);live.pause=1;const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,min=m.seg*5,us=my===m.H,lead=us?m.hs-m.as:m.as-m.hs;
  let id=wpick(Object.keys(DECS),k=>DECS[k].w);if(min>=70&&lead<0&&lead>=-7&&R()<.6)id='late';
  if(id==='yc'){const p=pick(op.ps);op.bin=min+10;const e={m:min,ty:'card',sd:us?'h':'a',txt:fill(L.yc,{p:p.n,Y:op.t.n}),hs:m.hs,as:m.as};m.ev.push(e);live.i=m.ev.length;addFeed(e)}
- live.cur=id;const D=DECS[id],o={k:sur(my.ps[9]),Y:op.t.n,d:-lead};moveBall({ty:'fl',sd:us?'h':'a',x:id==='def'?18:id==='pen'||id==='late'?86:id==='lo'?104:60});
+ if(id==='knock'){const c=[...Array(15).keys()].filter(i=>my.ps[i]&&!my.on.has(my.ps[i]));if(!c.length||!my.bench.length||min<10)id='pen';else live.kp=pick(c)}
+ live.cur=id;const D=DECS[id],o={k:sur(my.ps[9]),Y:op.t.n,d:-lead,p:id==='knock'?my.ps[live.kp].n:''};moveBall({ty:'fl',sd:us?'h':'a',x:id==='def'?18:id==='pen'||id==='late'?86:id==='lo'?104:60});
  $('#lctl').innerHTML=`<div style="width:100%"><h3>Your call, ${min} min</h3><p style="margin:4px 0 0">${esc(fill(D.q,o))}</p><div class="dec">${Object.entries(D.o).map(([k,v])=>`<button data-dec="${k}"><b>${esc(v[0])}</b><small>${esc(fill(v[1],o))}</small></button>`).join('')}</div>
  <div class="row" style="margin-top:10px"><button data-act="nodec">Let the captain decide for the rest of this match</button></div></div>`;ctlView()}
 function resolveDec(k){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,min=m.seg*5,us=my===m.H,sd=us?'h':'a',id=live.cur;
@@ -809,6 +811,10 @@ function resolveDec(k){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,min=m.seg
   else if(k==='corner'){if(R()<clamp(.4+dp/35,.15,.7)){const p=fwd(my);tryF(my,p,'Kick to the corner, the maul rumbles on and '+p.n+' touches down!')}else push('fl','The maul is held up and '+op.t.n+' clear their lines.',my)}
   else if(k==='tap'){const u=R();if(u<clamp(.3+da/35,.1,.55)){const p=scorer(my);tryF(my,p,'Quick tap! '+p.n+' catches them napping and scores!')}else if(u>.88){const p=scorer(op);tryF(op,p,'The tap is turned over and '+p.n+' runs the length to score for '+op.t.n+'!')}else push('fl','The quick tap is smashed back and '+op.t.n+' win the turnover.',my)}
   else{const u=R();if(u<clamp(.2+dp/30,.05,.45)){const p=my.ps[7];tryF(my,p,'The scrum goes forward and '+p.n+' picks up to score!')}else if(u<clamp(.45+dp/30,.2,.7)){sc(my,3,0);pts(my.ps[9],3);push('pen','Another scrum penalty, and this time '+sur(my.ps[9])+' takes the points.',my)}else push('fl',op.t.n+' hold firm at the scrum and win a free kick.',my)}}
+ else if(id==='knock'){const i=live.kp,p=my.ps[i];const best=()=>{let b=null,bv=-1;for(const q of my.bench){const v=eff(q,SLOTS[i].g,SLOTS[i].ps);if(v>bv){bv=v;b=q}}return b};
+  if(k==='sub'){if(!doSub(m,my,i,best(),min,'precaution'))push('fl',p.n+' has to carry on. There is nobody left on the bench.',my);else push('fl',p.n+' walks off for treatment. Better safe than sorry.',my)}
+  else if(R()<.42){if(!m.inj.includes(p))m.inj.push(p);push('fl',p.n+' pulls up chasing a kick! That hamstring has gone.',my);doSub(m,my,i,best(),min,'injury');imp(p,-1)}
+  else{imp(p,.5);push('fl',p.n+' runs it off and carries on.',my)}}
  else if(id==='lo'){const u=R();
   if(k==='maul'){if(u<clamp(.42+dp/35,.15,.7)){const p=fwd(my);tryF(my,p,'The maul drives over and '+p.n+' gets the touchdown!')}else push('fl','The maul is collapsed... and the referee waves play on. Chance gone.',my)}
   else if(k==='backs'){if(u<clamp(.34+db/30,.12,.6)){const p=scorer(my);tryF(my,p,'Clean ball off the top, a crash ball, and '+p.n+' is over!')}else if(u>.93){const p=scorer(op);tryF(op,p,'Intercepted! '+p.n+' runs 90 metres for '+op.t.n+'.')}else push('fl','The backline move is snuffed out by a great tackle.',my)}
@@ -2157,7 +2163,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(d.act==='mgauto'&&MG){mgDone(null);return}
  if(d.act==='mgoff'&&MG){miniPref='off';try{localStorage.setItem('rugbymgr.mini','off')}catch(x){}mgDone(null);return}
  if(d.minipref){miniPref=d.minipref;try{localStorage.setItem('rugbymgr.mini',miniPref)}catch(x){}render();return}
- if(live&&d.act==='nodec'){live.noDec=1;live.pause=0;const id=live.cur;resolveDec(id==='def'?'hold':id==='yc'?'tight':id==='lo'?'maul':'posts');return}
+ if(live&&d.act==='nodec'){live.noDec=1;live.pause=0;const id=live.cur;resolveDec(id==='def'?'hold':id==='yc'?'tight':id==='lo'?'maul':id==='knock'?'sub':'posts');return}
  if(live&&d.act==='lspd'){spd={quick:'normal',normal:'watch',watch:'quick'}[spd];try{localStorage.setItem('rugbymgr.speed',spd)}catch(e){}const b=$('#lspd');if(b)b.textContent='Speed: '+{quick:'quick',normal:'normal',watch:'slow'}[spd];return}
  if(d.decpref){decPref=d.decpref;try{localStorage.setItem('rugbymgr.dec',decPref)}catch(e){}render();return}
  if(d.icomp){viewC=d.icomp;render();return}
