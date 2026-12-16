@@ -177,7 +177,7 @@ details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;fo
 .mgk .dust{opacity:0;transition:opacity .3s}.mgk .dust.on{opacity:.8;animation:dst .6s ease-out}@keyframes dst{from{transform:scale(.4)}to{transform:scale(1.3)}}
 .mgz .mgk~.track{bottom:auto;top:5%}.mgz .mgk~.tl{top:auto;bottom:3%}.mgz .mgk~.tug{top:auto;bottom:14%}.mgz .mgsc~.tug{top:auto;bottom:13%}.mgz .mgsc~.tl{top:auto;bottom:2%}.mgz .mgsc~.track{bottom:8%}
 .mgch{display:grid;gap:8px;margin:8px 0}.mgch button{text-align:left;padding:10px 12px}.mgch button b{display:block;font-family:Oswald,sans-serif;font-size:18px}.mgch button span{font-size:13px;opacity:.8}
-.mgctl{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;margin:6px 0}.mgctl button{padding:12px 4px;font-family:Oswald,sans-serif;font-size:17px}.mgctl .push{background:var(--acc);color:#1a1a1a;border-color:var(--acc)}.mgctl .vw{grid-column:1/-1;padding:8px;font-size:14px}
+.mshv{animation:mshv .34s ease-in-out infinite alternate;transform-box:fill-box}.mshb{animation-name:mshb}@keyframes mshv{from{transform:translate(-.8px,.3px)}to{transform:translate(1px,-.4px)}}@keyframes mshb{from{transform:translate(.8px,-.3px)}to{transform:translate(-1px,.4px)}}#mjpw,#mdjw{transition:transform .45s cubic-bezier(.3,.1,.3,1)}#mjpw.up,#mdjw.up{animation:none;transform:translate(0,-18px)}.mgctl{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;margin:6px 0}.mgctl button{padding:12px 4px;font-family:Oswald,sans-serif;font-size:17px}.mgctl .push{background:var(--acc);color:#1a1a1a;border-color:var(--acc)}.mgctl .vw{grid-column:1/-1;padding:8px;font-size:14px}
 .mgz .lean{position:absolute;top:24%;left:0;right:0;text-align:center;font:700 16px Oswald,sans-serif;color:#fff;text-shadow:0 1px 4px #000}
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}.mgz,.mgctl,.mgctl button{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
@@ -763,7 +763,7 @@ function tick(){if(live)live.lt=Date.now();try{tick0()}catch(e){liveFail(e)}}
 setInterval(()=>{if(!live||live.done||!live.mine||live.failing)return;const c=$('#lctl');if(!c)return;if(c.querySelector('h3,.mg,.dec,[data-talk],[data-act="cont"]'))return;
  if(Date.now()-(live.lt||Date.now())>6000){if(live.pause)live.pause=0;clearTimeout(live.to);tick()}},2000);
 window.addEventListener('error',e=>{if(live&&!live.done)liveFail(e.error||e.message)});
-function tick0(){if(!live||live.pause)return;const m=live.mine;if(live.i>=m.ev.length){if(m.seg>=16){finish();return}if(m.seg===8&&!live.ht){live.want=0;if(!live.intl&&S&&S.pc){const k=Object.keys(TALKS);startSecond(k[Math.floor(R()*k.length)]);live.to=setTimeout(tick,60);return}halfTime();return}if(live.want){live.want=0;subPanel();return}if(decOn()&&m.seg>0&&m.seg<16&&m.seg!==8&&!live.dec[m.seg]&&R()<.3){live.dec[m.seg]=1;showDec();return}if(miniOn()&&m.seg>0&&m.seg<16&&m.seg!==8&&!(live.mgs=live.mgs||{})[m.seg]&&R()<.18){live.mgs[m.seg]=1;miniEvent();return}commCtx(m);simSeg(m);tick();return}
+function tick0(){if(!live||live.pause)return;const m=live.mine;if(live.i>=m.ev.length){if(m.seg>=16){finish();return}if(m.seg===8&&!live.ht){live.want=0;if(!live.intl&&S&&S.pc){const k=Object.keys(TALKS);startSecond(k[Math.floor(R()*k.length)]);live.to=setTimeout(tick,60);return}halfTime();return}if(live.want){live.want=0;subPanel();return}if(decOn()&&m.seg>0&&m.seg<16&&m.seg!==8&&!live.dec[m.seg]&&R()<.24){live.dec[m.seg]=1;showDec();return}if(miniOn()&&m.seg>0&&m.seg<16&&m.seg!==8&&!(live.mgs=live.mgs||{})[m.seg]&&R()<.5){live.mgs[m.seg]=1;miniEvent();return}commCtx(m);simSeg(m);tick();return}
  const e=m.ev[live.i++];addFeed(e);live.to=setTimeout(tick,spDelay(e))}
 const TALKS={
  calm:{n:'Stay calm',d:'Tighter defence and fewer cards.',f:s=>{s.dm=1.04;s.cm=.5;return 'The players look composed.'}},
@@ -894,7 +894,7 @@ function mgChoose(g,c,cb){const ch=c.o.map(([k,l,d])=>`<button data-mgch="${k}">
 // ---- Interactive maul: push, swing, three camera views ----
 function backFig(c1,c2,n){return `<g><rect x="-2.6" y="-9" width="2.2" height="9" fill="#e9e0cf"/><rect x=".4" y="-9" width="2.2" height="9" fill="#e9e0cf"/><rect x="-2.8" y="-3.4" width="2.6" height="3" fill="${c2}"/><rect x=".2" y="-3.4" width="2.6" height="3" fill="${c2}"/><rect x="-5" y="-13" width="10" height="5" rx="1.5" fill="${shd(c2,.85)}"/><rect x="-6" y="-26" width="12" height="14" rx="3.5" fill="${c1}"/><text x="0" y="-16.5" text-anchor="middle" style="font:700 6px Oswald,sans-serif;fill:${c2};stroke:none">${n}</text><circle cy="-29" r="3.8" fill="#3a2a1a"/></g>`}
 function maulViews(g){const [a1,a2]=kitC(g.my.t),[b1,b2]=kitC(g.op.t);let m='',o='';
- [[0,0],[-10,6],[-18,-4],[-26,4],[-8,-8]].forEach(([dx,dy],i)=>m+=`<g transform="translate(${dx} ${dy})"><g transform="scale(1.35)">${i?spBent(a1,a2):fig(a1,a2)}</g></g>`);[[16,2],[26,-5],[34,5],[22,-10]].forEach(([dx,dy])=>o+=`<g transform="translate(${dx} ${dy}) scale(-1.35 1.35)">${spBent(b1,b2)}</g>`);
+ [[0,0],[-10,6],[-18,-4],[-26,4],[-8,-8]].forEach(([dx,dy],i)=>m+=`<g transform="translate(${dx} ${dy})"><g class="mshv" style="animation-delay:-${(i*.13).toFixed(2)}s"${i?'':' id="mjpw"'}><g transform="scale(1.35)"${i?'':' id="mjp"'}>${i?spBent(a1,a2):fig(a1,a2)}</g></g></g>`);[[16,2],[26,-5],[34,5],[22,-10],[12,-4]].forEach(([dx,dy],i)=>o+=`<g transform="translate(${dx} ${dy})"><g class="mshv mshb" style="animation-delay:-${(i*.11+.05).toFixed(2)}s"${i===4?' id="mdjw"':''}><g transform="scale(-1.35 1.35)"${i===4?' id="mdj"':''}>${i===4?fig(b1,b2):spBent(b1,b2)}</g></g></g>`);
  const side=`<g id="mvS">${sideField()}<path d="M262 52 V160" stroke="#fff" stroke-width="1.8"/><rect x="262" y="52" width="38" height="108" fill="#2f7a3d"/><text x="282" y="104" style="font:700 7px Oswald,sans-serif;fill:#fff9;stroke:none" transform="rotate(90 282 104)">TRY LINE</text><g class="w" id="mlA" style="transform:translate(80px,112px)">${m}${kBall('mlb',-30,-12,1)}</g><g class="w" id="mlB" style="transform:translate(80px,112px)">${o}</g><g class="dust" id="fdu"><circle r="10" fill="#e9dfc6" opacity=".6"/></g></g>`;
  let bk='',ob='';[[-22,0,1],[22,0,3],[-11,-6,4],[11,-6,5],[0,-2,8],[-30,-10,6],[30,-10,7]].forEach(([x,y,n])=>bk+=`<g transform="translate(${x} ${y}) scale(1.6)">${backFig(a1,a2,n)}</g>`);[[-24,-46],[-8,-50],[8,-50],[24,-46]].forEach(([x,y])=>ob+=`<g transform="translate(${x} ${y})"><circle cy="-6" r="5.5" fill="${SPSKIN}"/><rect x="-8" y="-1" width="16" height="10" rx="4" fill="${b1}"/></g>`);
  const behind=`<g id="mvB" style="display:none"><rect width="300" height="160" fill="#347e3f"/><rect width="300" height="34" fill="#6fa8dc"/>${crowdSVG(16,48,3)}<rect y="48" width="300" height="6" fill="#14281c"/><g class="w" id="mbP" style="transform:translate(150px,92px) scale(.5)"><rect x="-150" y="0" width="300" height="2.5" fill="#fff"/><rect x="-42" y="-110" width="4" height="112" fill="#fff"/><rect x="38" y="-110" width="4" height="112" fill="#fff"/><rect x="-42" y="-44" width="84" height="4" fill="#fff"/></g><g class="w" id="mbM" style="transform:translate(150px,150px)">${ob}${bk}${kBall('mbb',0,-4,1.2)}</g></g>`;
@@ -907,17 +907,31 @@ function maulDraw(g){const p=(10-g.m)/10,sw=g.sw||0,wob=Math.sin(performance.now
  else if(g.view==='behind'){const e=document.getElementById('mbP');if(e){e.style.setProperty('--sd','110ms');e.style.transform=`translate(${150-sw*.8}px,${88+p*22}px) scale(${.38+p*.5})`}fmv('mbM',150+sw+wob,150,110)}
  else fmv('maM',150+sw*1.4,130-p*102+wob,110)}
 function maulView(g,v){g.view=v;const map={side:'mvS',behind:'mvB',above:'mvA'};for(const k in map){const e=document.getElementById(map[k]);if(e)e.style.display=k===v?'':'none'}const b=document.querySelector('[data-mgview]');if(b)b.textContent='Camera: '+{side:'side-on',behind:'behind the maul',above:'from above'}[v]+' (tap to change)'}
+function maulIntro(g,def,done){const pk=def?clamp(g.op.pack/g.my.pack,.8,1.25):clamp(g.my.pack/g.op.pack,.8,1.25),C=$(def?'#dmctl':'#mlctl'),keep=C?C.innerHTML:'',call=t=>{const e=$('#mgcall');if(e)e.textContent=t};
+ g.ph='intro';const up=document.getElementById('mjpw'),dj=document.getElementById('mdjw');if(up)up.classList.add('up');if(dj)dj.classList.add('up');fcl('mjp','reach');fcl('mdj','reach');fmv('mlb',4,-50,0);call('Catch!');
+ const opts=def?[['steal','Rip the ball','Go for the steal while it is still up front.'],['shove','Shove them back','Hit the maul low and stop the drive.']]:[['drive','Drive it now','Get going before they set. Risky if they go for the ball.'],['secure','Move the ball back','Hide it from their jumper, then drive.']];
+ g.to=setTimeout(()=>{if(g.dead)return;if(up)up.classList.remove('up');if(dj)dj.classList.remove('up');fcl('mjp','');fcl('mdj','');fmv('mlb',4,-26,420);dust2(g);call('Landed!');
+  if(C)C.innerHTML=opts.map(([k,l,d2],i)=>`<button data-mgsw="${k}"${i?'':' class="push"'} style="grid-column:span ${i?1:2}">${l}<small style="display:block;font-size:11px;font-family:Inter,sans-serif;font-weight:400">${d2}</small></button>`).join('');
+  mgMsg(def?'Their jumper has landed with the ball up front. Steal it, or shove?':'Your jumper has landed and their jumper is grabbing at the ball. Drive, or move it back?');const t0=performance.now();
+  let fin=0;const done0=done;done=r=>{if(C)C.innerHTML='';if(r!=='ripped')setTimeout(()=>{if(!g.dead&&C&&!C.innerHTML)C.innerHTML=keep},380);return done0(r)};const pickIt=k=>{if(fin||g.dead)return;fin=1;clearInterval(g.ci);g.introPick=null;
+   if(def){const moved=R()<.5;if(k==='steal'){if(!moved&&R()<clamp(.55+(g.my.pack-g.op.pack)/60,.25,.8)){fmv('mlb',30,-20,350);fcl('mdj','reach');call('STOLEN!');return done('ripped')}
+     if(moved){fmv('mlb',-30,-12,400);call('Too late!');mgMsg('They moved it to the back. You are on the wrong foot!');return done(-1.5)}call('Held on!');mgMsg('Their jumper holds on. The maul is set.');return done(-.7)}
+    if(moved)fmv('mlb',-30,-12,400);dust2(g);call('SHOVE!');mgMsg('You hit it low and stop the first drive!');return done(1.2)}
+   const steal=R()<.45/pk;if(k==='drive'){if(steal&&R()<clamp(.5-(g.my.pack-g.op.pack)/60,.2,.7)){fmv('mlb',30,-20,350);fcl('mdj','reach');call('Ripped!');return done('ripped')}dust2(g);call('GO!');mgMsg(steal?'Their jumper grabs at it, but you hold on and go!':'You are away before they set!');return done(1.5)}
+   fmv('mlb',-30,-12,450);call('Secure');mgMsg(steal?'Their jumper grabs at thin air. The ball is safe at the back.':'Ball at the back. Now drive!');return done(.4)};
+  g.introPick=pickIt;g.ci=setInterval(()=>{const l=1.8-(performance.now()-t0)/1000;if(l<=0){pickIt(def?'shove':'secure')}else call(l.toFixed(1))},100)},1100)}
 function mgMaul(g,o){g.m=10;g.ph=0;g.sw=0;g.lean=null;g.view='side';const peel=g.info.ch==='peel',rate=.34*clamp(g.my.pack/g.op.pack,.8,1.25),drain=1.05*clamp(g.op.pack/g.my.pack,.8,1.25);
- const ctl=`<div class="mgctl"><button data-mgsw="l">⟵ Swing left</button><button class="push" data-mgpush="1">PUSH!</button><button data-mgsw="r">Swing right ⟶</button><button class="vw" data-mgview="1">Camera: side-on (tap to change)</button></div>`;
+ const ctl=`<div class="mgctl" id="mlctl"><button data-mgsw="l">⟵ Swing left</button><button class="push" data-mgpush="1">PUSH!</button><button data-mgsw="r">Swing right ⟶</button><button class="vw" data-mgview="1">Camera: side-on (tap to change)</button></div>`;
  $('#lctl').innerHTML=mgPanel(o.title,maulViews(g)+`<div class="call" id="mgcall" style="top:4%;font-size:26px">Bind...</div><div class="tl" style="top:auto;bottom:3%"><span id="mgmt">10 m to go</span><span>${esc(g.op.t.n)}</span></div>`,'Tap PUSH (or the picture) fast. Watch where they load their weight and swing the other way.').replace('<div class="row"><button data-act="mgauto">',ctl+'<div class="row"><button data-act="mgauto">');
- g.t0=performance.now();g.tGo=g.t0+1300;const msg=t=>{const e=$('#mglean');if(e)e.textContent=t};
+ g.t0=performance.now();g.tGo=g.t0+99999;const msg=t=>{const e=$('#mglean');if(e)e.textContent=t};
+ maulIntro(g,0,r=>{if(g.dead)return;if(r==='ripped'){g.ph=2;mgMsg('Their jumper rips it off yours! Turnover.');g.to=setTimeout(()=>mgDone(.2),1600);return}g.m=clamp(g.m-r,4,12);g.ph=0;g.t0=performance.now()-700;g.tGo=performance.now()+600});
  g.tap=t=>{if(g.ph===1){g.m-=rate*(peel?.8:1);if(!g.pt||t-g.pt>350){g.pt=t}}};
- g.swing=d=>{if(g.ph!==1)return;const t=performance.now();if(g.lsw&&t-g.lsw<700)return;g.lsw=t;g.sw=clamp(g.sw+(d==='l'?-14:14),-28,28);
+ g.swing=d=>{if(g.ph==='intro'){if(g.introPick)g.introPick(d);return}if(g.ph!==1)return;const t=performance.now();if(g.lsw&&t-g.lsw<700)return;g.lsw=t;g.sw=clamp(g.sw+(d==='l'?-14:14),-28,28);
   if(g.lean&&g.lean!==d){g.m-=peel?2.6:1.6;msg('Great swing! Round their weight.');dust2(g)}else if(g.lean===d){g.m+=.9;msg('Straight into their strength!')}else{g.m-=.4;msg('Swing...')}};
  g.cam=()=>maulView(g,{side:'behind',behind:'above',above:'side'}[g.view]);
  const dur=6000;
  const loop=t=>{if(g.dead)return;const c=$('#mgcall');
-  if(g.ph===0){if(t>=g.tGo){g.ph=1;g.t1=t;g.lt=t;g.nl=t+900;if(c)c.textContent='DRIVE!'}else if(c)c.textContent=t-g.t0<650?'Bind...':'Set...'}
+  if(g.ph==='intro'){}else if(g.ph===0){if(t>=g.tGo){g.ph=1;g.t1=t;g.lt=t;g.nl=t+900;if(c)c.textContent='DRIVE!'}else if(c)c.textContent=t-g.t0<650?'Bind...':'Set...'}
   else if(g.ph===1){const dt=(t-g.lt)/1000;g.lt=t;g.m=clamp(g.m+dt*drain,0,12);g.sw*=.985;
    if(t>=g.nl){g.lean=R()<.5?'l':'r';g.nl=t+rnd(1100,1800);msg(`They are loading the ${g.lean==='l'?'LEFT':'RIGHT'}!`)}
    const left=(dur-(t-g.t1))/1000;if(c)c.textContent=left>0?left.toFixed(1):'';const mt=$('#mgmt');if(mt)mt.textContent=g.m<=0?'Over the line!':g.m.toFixed(1)+' m to go';
@@ -1143,12 +1157,12 @@ function mgMaulD(g){const my=g.my,op=g.op,gg={my:op,op:my},pk=clamp(op.pack/my.p
  const holdC='<button data-mgsw="l">⟵ Shift left</button><button class="push" data-mgpush="1">HOLD!</button><button data-mgsw="r">Shift right ⟶</button><button data-mgsw="pull" style="grid-column:1/-1;padding:8px;font-size:14px">Pull it down (illegal: risk a penalty)</button><button class="vw" data-mgview="1">Camera: side-on (tap to change)</button>';
  const hold=()=>{if(g.dead)return;g.ph='hold';const t=performance.now();g.t1=t;g.lt=t;g.ns=t+900;C(holdC);call('HOLD!');const tr=$('#dmtr');if(tr)tr.style.display='none';mgMsg('Tap HOLD fast. When they swing, shift the SAME way to follow it.')};
  if(sack){const w=clamp(16+(my.pack-op.pack)/3,10,24),c=rnd(30,70);g.z=[c-w/2,c+w/2];const z=$('#mgzone');if(z){z.style.left=(4+g.z[0]*.92)+'%';z.style.width=(w*.92)+'%'}C('<button class="push" data-mgpush="1" style="grid-column:1/-1">SACK!</button>');call('Watch the jumper...');g.t1=performance.now()+400;g.ph='sack'}
- else setTimeout(hold,900);
+ else setTimeout(()=>maulIntro(g,1,r=>{if(g.dead)return;if(r==='ripped')return end(1,'ripped','RIPPED! You steal it off their jumper before the maul can go!');g.m=clamp(g.m+r,6,13);hold()}),300);
  g.tap=t=>{if(g.ph==='sack'&&t>g.t1){g.ph='sk';const hit=g.x>=g.z[0]&&g.x<=g.z[1],near=!hit&&Math.min(Math.abs(g.x-g.z[0]),Math.abs(g.x-g.z[1]))<6;
     if(hit){dust2(g);fmv('mlA',70,124,300);return end(1,'sacked','SACKED! You hit the jumper as they land. The maul never forms!')}
     if(near){g.m=11.5;mgMsg('You get a piece of him. The maul forms but it is wobbling.')}else{g.m=9;mgMsg('Missed! They are set and driving.')}g.to=setTimeout(hold,800);return}
   if(g.ph==='hold')g.m+=.3*clamp(my.pack/op.pack,.8,1.25)};
- g.swing=d=>{if(g.ph!=='hold')return;const t=performance.now();
+ g.swing=d=>{if(g.ph==='intro'){if(g.introPick)g.introPick(d);return}if(g.ph!=='hold')return;const t=performance.now();
   if(d==='pull'){g.ph='res';const seen=R()<(g.m<3?.6:.38);dust2(g);if(seen){if(g.m<3)return end(0,'pentry','Pulled down near the line. PENALTY TRY, and a yellow card!');return end(.2,'pen','The referee saw that. Penalty to them.')}return end(.8,'halt','It hits the deck. The referee waves play on!')}
   if(g.lsw&&t-g.lsw<500)return;g.lsw=t;
   if(g.swg&&!g.fol){g.fol=1;if(d===g.swg){g.m+=1.3;msg('Followed it! The swing goes nowhere.');g.sw=0}else{g.m-=1.4;msg('Wrong way! They surge round you.')}}else{g.m-=.3;msg('Hold your shape!')}};
@@ -1248,7 +1262,8 @@ function miniEvent(){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,us=my===m.H
    else if(q>0)push('fl',op.t.n+' gather the kick and counter-attack.',op);
    else push('fl',sur(k)+' kicks it out on the full. Lineout to '+op.t.n+' back where it was kicked.',op);mgResume()});return}
  if(type==='dmaul'){const inf={};startMini('dmaul',inf,q=>{const p=fwdP(),o=inf.out;if(q==null){q=clamp(.5-(op.pack-my.pack)/50+(R()-.5)*.5,0,1);if(q<.3)opTry('The maul rumbles over and {p} touches down.');else push('fl',q>.7?'The maul is stopped dead. Scrum to '+my.t.n+'.':'You hold the maul. '+op.t.n+' recycle.',q>.7?my:op);mgResume();return}
-   if(o==='sacked'){m.imp.set(p,(m.imp.get(p)||0)+2);push('fl','Sacked! '+p.n+' smashes the jumper before the maul can form. Turnover!',my)}
+   if(o==='ripped'){m.imp.set(p,(m.imp.get(p)||0)+2);push('fl','Ripped! '+p.n+' steals the ball off their jumper before the maul gets going. Turnover!',my)}
+   else if(o==='sacked'){m.imp.set(p,(m.imp.get(p)||0)+2);push('fl','Sacked! '+p.n+' smashes the jumper before the maul can form. Turnover!',my)}
    else if(o==='stopped'){m.imp.set(p,(m.imp.get(p)||0)+2);push('fl','Maul stopped! Use it or lose it, and it is a scrum to '+my.t.n+'.',my)}
    else if(o==='held'||o==='halt')push('fl','You hold up the maul. '+op.t.n+' have to recycle.',op);
    else if(o==='pen')pen(op,'Maul pulled down. Penalty, and {k} kicks it.');
@@ -2170,8 +2185,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(d.tick&&S.stad){const t=me(),st=S.stad,step=st.price<20?1:2;st.price=clamp(st.price+(+d.tick)*step,5,stdPrice(t)*3);save();render();return}
  if(d.upg&&S.stad){doUpg(d.upg);return}
  if(d.mglo&&MG&&MG.pick){MG.pick(d.mglo);return}if(d.mgch&&MG&&MG.choose){MG.choose(d.mgch);return}if(d.mgsw&&MG&&MG.swing){if(!(MG._pd&&performance.now()-MG._pd<600))MG.swing(d.mgsw);return}if(d.mgpush&&MG&&MG.tap){if(!(MG._pd&&performance.now()-MG._pd<600))MG.tap(performance.now());return}if(d.mgview&&MG&&MG.cam){MG.cam();return}
- if(d.act==='mgauto'&&MG){mgDone(null);return}
- if(d.act==='mgoff'&&MG){miniPref='off';try{localStorage.setItem('rugbymgr.mini','off')}catch(x){}mgDone(null);return}
+ if(d.act==='mgauto'&&MG&&!(window._mgpd&&performance.now()-window._mgpd<700)){mgDone(null);return}
+ if(d.act==='mgoff'&&MG&&!(window._mgpd&&performance.now()-window._mgpd<700)){miniPref='off';try{localStorage.setItem('rugbymgr.mini','off')}catch(x){}mgDone(null);return}
  if(d.minipref){miniPref=d.minipref;try{localStorage.setItem('rugbymgr.mini',miniPref)}catch(x){}render();return}
  if(live&&d.act==='nodec'){live.noDec=1;live.pause=0;const id=live.cur;resolveDec(id==='def'?'hold':id==='yc'?'tight':id==='lo'?'maul':id==='knock'?'sub':'posts');return}
  if(live&&d.act==='lspd'){spd={quick:'normal',normal:'watch',watch:'quick'}[spd];try{localStorage.setItem('rugbymgr.speed',spd)}catch(e){}const b=$('#lspd');if(b)b.textContent='Speed: '+{quick:'quick',normal:'normal',watch:'slow'}[spd];return}
@@ -2253,7 +2268,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  else if(a==='exportsave'){const fn='rugby-manager-'+me().n.replace(/\W+/g,'-').toLowerCase()+'-season-'+S.season+'.json',data=JSON.stringify(S);(async()=>{let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}if(dl){try{await dl.save({filename:fn,data})}catch(e){}return}try{const f=new File([data],fn,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})&&matchMedia('(pointer:coarse)').matches){await navigator.share({files:[f],title:'Rugby manager save'});return}}catch(e){if(e&&e.name==='AbortError')return}const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=fn;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)})()}
  else if(a==='sure'){S.sure=1;render()}else if(a==='unsure'){S.sure=0;render()}
 });
-document.addEventListener('pointerdown',e=>{if(!MG)return;const b=e.target.closest('[data-mgpush],[data-mgsw]');if(b){e.preventDefault();MG._pd=performance.now();if(b.dataset.mgpush&&MG.tap)MG.tap(performance.now());else if(b.dataset.mgsw&&MG.swing)MG.swing(b.dataset.mgsw);return}if(MG.tap&&e.target.closest('#mgz')){e.preventDefault();MG.tap(performance.now())}});
+document.addEventListener('pointerdown',e=>{if(!MG)return;const b=e.target.closest('[data-mgpush],[data-mgsw]');if(b){e.preventDefault();MG._pd=window._mgpd=performance.now();if(b.dataset.mgpush&&MG.tap)MG.tap(performance.now());else if(b.dataset.mgsw&&MG.swing)MG.swing(b.dataset.mgsw);return}if(MG.tap&&e.target.closest('#mgz')){e.preventDefault();MG.tap(performance.now())}});
 // stop pinch and double-tap zoom on phones (iOS ignores user-scalable in some modes)
 ['gesturestart','gesturechange','gestureend'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
