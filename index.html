@@ -744,7 +744,7 @@ function showLive(){live.dec=live.dec||{};const m=live.mine,H=m.H.t,A=m.A.t;if(!
  $('#ov').innerHTML=`<div class="ov"><div class="box"><p class="mut" style="text-align:center;margin:0 0 8px;font-weight:600">${esc(live.label)}</p><div class="board"><div>${crest(H,48)}<br><b>${esc(H.n)}</b></div><div><div class="sc" id="lsc">0 - 0</div><div class="clk" id="lclk">Kick-off</div></div><div>${crest(A,48)}<br><b>${esc(A.n)}</b></div></div>
  <div class="lp" aria-hidden="true"><svg viewBox="0 0 120 70" preserveAspectRatio="none"><rect width="120" height="70" fill="#2f7d3a"/>${[0,1,2,3,4,5].map(i=>`<rect x="${10+i*20}" width="10" height="70" fill="#2a7334"/>`).join('')}<rect width="10" height="70" fill="${esc(H.c1)}" opacity=".55"/><rect x="110" width="10" height="70" fill="${esc(A.c1)}" opacity=".55"/><g stroke="#fff" stroke-width=".5" fill="none"><path d="M10 0V70M110 0V70M60 0V70M32 0V70M88 0V70"/><path d="M15 0V70M105 0V70M50 0V70M70 0V70" stroke-dasharray="2 2" opacity=".6"/><path d="M10 31h-3M10 39h-3M110 31h3M110 39h3"/></g></svg><span class="ln1">${esc(H.n)}</span><span class="ln2">${esc(A.n)}</span><i class="post l"></i><i class="post r"></i><i id="ball"></i><b id="lban"></b></div>
  <ul class="feed" id="feed"></ul><div class="row" id="lctl">${lctl()}</div></div></div>`;
- anInit(H,A);tick()}
+ anInit(H,A);if(decOn()&&!(mode!=='intl'&&S&&S.pc)){try{preMatch();return}catch(e){}}tick()}
 function liveFail(e){try{localStorage.setItem('rugbymgr.lasterr',String(e&&e.message||e)+' | '+String(e&&e.stack||'').split('\n').slice(0,3).join(' / ')+' | '+new Date().toISOString())}catch(x){}
  if(!live||live.done||live.failing)return;live.failing=1;try{clearTimeout(live.to);mgStop()}catch(x){}live.pause=0;live.noDec=1;live.noMini=1;
  try{addFeed({m:live.mine.seg*5||40,ty:'fl',txt:'The match engine hit a snag, so the rest of the match has been played out automatically.',hs:live.mine.hs,as:live.mine.as});skip()}
@@ -1077,6 +1077,38 @@ function sceneQT(g){const [a1,a2]=kitC(g.my.t),[b1,b2]=kitC(g.op.t);
  <g class="dust" id="fdu"><circle cx="0" cy="0" r="10" fill="#e9dfc6" opacity=".6"/></g></svg>`}
 function animQT(g,hit,i){if(i===0){fmv('qb',126,148,120);setTimeout(()=>{fmv('qb',126,132,120);fcl('qr','run');if(hit>0){fmv('qr',214,150,500);fmv('qb',220,132,500);fcl('qd1','dive');fmv('qd1',204,156,500)}else{fmv('qr',196,150,450);fmv('qb',202,132,450);setTimeout(()=>{fcl('qr','down');fcl('qd1','dive');dust(210,140)},450)}},160)}
  else{fcl('qr','dive');if(hit>=1){fmv('qr',266,150,450);fmv('qb',274,150,450);setTimeout(()=>dust(270,146),450)}else{fmv('qr',244,150,400);fmv('qb',250,146,400);fcl('qd2','dive');fmv('qd2',252,150,400);setTimeout(()=>dust(250,142),400)}}}
+// ---- Pre-match: walk-out, anthems, the team talk and facing the haka ----
+const ANTHEM={England:'God Save the King',Wales:'Hen Wlad Fy Nhadau',Scotland:'Flower of Scotland',Ireland:"Ireland's Call",France:'La Marseillaise',Italy:"Il Canto degli Italiani",'New Zealand':'God Defend New Zealand','South Africa':'the national anthem of South Africa',Australia:'Advance Australia Fair',Argentina:'the Himno Nacional Argentino',Japan:'Kimigayo',Fiji:'God Bless Fiji',Samoa:'The Banner of Freedom',Tonga:"Ko e Fasi 'o e Tu'i 'o e 'Otu Tonga",Georgia:'Tavisupleba',Uruguay:'the Himno Nacional de Uruguay',Chile:'the Himno Nacional de Chile',Portugal:'A Portuguesa',Spain:'the Marcha Real',Romania:'Deșteaptă-te, române!',USA:'The Star-Spangled Banner',Canada:'O Canada'};
+const CHALL={'New Zealand':'the haka',Fiji:'the Cibi',Samoa:'the Siva Tau',Tonga:'the Sipi Tau'};
+const PMT={
+ focus:{n:'Stick to the plan',d:'Calm and clear. Best when your plan suits this opponent.'},
+ fire:{n:'Fire them up',d:'Huge energy. Best as the underdog, but more cards.'},
+ calm:{n:'Stay composed',d:'Best as the favourite. Tighter discipline.'},
+ enjoy:{n:'No pressure, enjoy it',d:'Takes the weight off. Can go either way.'}};
+function walkSVG(H,A){const [a1,a2]=kitC(H),[b1,b2]=kitC(A);let r='';for(let i=0;i<6;i++){r+=fw('wh'+i,30+i*20,150-i*1.5,1.25-i*.04,a1,a2,0);r+=fw('wa'+i,270-i*20,150-i*1.5,1.25-i*.04,b1,b2,1)}
+ return `<svg class="mgk" viewBox="0 -44 300 204" preserveAspectRatio="xMidYMax slice"><linearGradient id="skyx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2d4a"/><stop offset="1" stop-color="#46638f"/></linearGradient><rect y="-44" width="300" height="60" fill="url(#skyx)"/>${sideField()}<g fill="#fff" opacity=".85"><circle cx="30" cy="-30" r="3"/><circle cx="270" cy="-30" r="3"/></g><rect x="138" y="112" width="24" height="40" fill="#222" rx="2"/><text x="150" y="108" text-anchor="middle" style="font:700 7px Oswald,sans-serif;fill:#fff">TUNNEL</text>${r}</svg>`}
+function preMatch(){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,H=m.H.t,A=m.A.t,test=live.intl||live.nt;live.pause=1;live.pre=1;
+ const fav=teamRating(my.t)>=teamRating(op.t);
+ $('#lctl').innerHTML=`<div class="mg" style="width:100%"><h3>${test?'Anthems and the walk-out':'The walk-out'}</h3><p class="mgbig" id="mgmsg">${test?esc(`The teams line up. ${A.n} sing ${ANTHEM[A.n]||'their anthem'}, then ${H.n} sing ${ANTHEM[H.n]||'theirs'}.`):esc(`${H.n} and ${A.n} walk out${H.gd?' at '+H.gd:''}. ${fav?'You go in as favourites.':'You are the underdogs today.'}`)}</p><div class="mgz dec">${walkSVG(H,A)}</div>
+ <p style="margin:6px 0"><b>Final words in the huddle:</b></p><div class="plans dec">${Object.entries(PMT).map(([k,v])=>`<button data-pmt="${k}">${v.n}<small>${v.d}</small></button>`).join('')}</div></div>`;ctlView();
+ setTimeout(()=>{for(let i=0;i<6;i++){fcl('wh'+i,'run');fcl('wa'+i,'run');fmv('wh'+i,96+i*6,150,1600+i*120);fmv('wa'+i,204-i*6,150,1600+i*120)}setTimeout(()=>{for(let i=0;i<6;i++){fcl('wh'+i,'');fcl('wa'+i,'')}},1900)},80)}
+function pmTalk(k){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,fav=teamRating(my.t)>=teamRating(op.t);let t='';
+ if(k==='focus'){const good=BEATS[my.plan]===op.plan;my.m=good?1.04:1.015;t=good?'The players know exactly how to hurt this lot.':'The players look focused.'}
+ else if(k==='fire'){my.m=fav?1.02:1.06;my.cm=1.6;t=fav?'The players are pumped up, maybe a bit too much.':'The players are fired up. Nobody gives them a chance.'}
+ else if(k==='calm'){my.dm=fav?1.05:1.01;my.cm=.6;t=fav?'The players look composed and in control.':'The players look calm, but will it be enough?'}
+ else{const ok=R()<.55;my.m=ok?1.04:.98;t=ok?'The players are loose and relaxed.':'The players look a little flat.'}
+ calc(my,0);m.ev.unshift({m:0,ty:'fl',txt:'Team talk: '+t,hs:0,as:0,sd:my===m.H?'h':'a'});
+ const ch=(live.intl||live.nt)&&CHALL[op.t.n];
+ if(ch){$('#lctl').innerHTML=`<div class="mg" style="width:100%"><h3>${esc(op.t.n)} lay down ${esc(ch)}</h3><p class="mgbig" id="mgmsg">How do your players face it?</p><div class="mgz dec">${walkSVG(m.H.t,m.A.t)}</div><div class="plans dec">${[['line','Stand in a line, arms linked','Respectful and calm.'],['v','Advance in a V formation','A statement. The players love it, but you may be fined.'],['still','Stand still and stare it down','Quietly defiant.']].map(([a,b,c])=>`<button data-pmch="${a}">${b}<small>${c}</small></button>`).join('')}</div></div>`;ctlView();const oi=op===m.H?'wh':'wa',mi=op===m.H?'wa':'wh',ox=op===m.H?1:-1;
+  for(let i=0;i<6;i++){fmv(oi+i,150-ox*(30+(i%3)*22),132+Math.floor(i/3)*18,0);fmv(mi+i,150+ox*(70+i*12),150-i*1.5,0)}
+  let n=0;const beat=()=>{if(!live||!live.pre||n++>40)return;for(let i=0;i<6;i++)fcl(oi+i,n%2?'bend':'reach');live.hk=setTimeout(beat,420)};beat();return}
+ pmGo()}
+function pmChall(k){clearTimeout(live.hk);const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,ch=CHALL[op.t.n];let t;
+ if(k==='v'){my.m=(my.m||1)*1.03;t=`${my.t.n} advance in a V to face ${ch}. The crowd erupts!`;if(R()<.4)live.fine=1}
+ else if(k==='still'){my.dm=(my.dm||1)*1.02;t=`${my.t.n} stand stock still and stare down ${ch}.`}
+ else t=`${my.t.n} link arms in a line and face ${ch} with respect.`;
+ calc(my,0);m.ev.unshift({m:0,ty:'cm',txt:t,hs:0,as:0,sd:'h'});pmGo()}
+function pmGo(){live.pre=0;live.pause=0;$('#lctl').innerHTML=lctl();ctlDone();tick()}
 // ---- Mini-game scenes: the scrum and lineout close-ups move as you tap ----
 function kitC(t){return [t.c1||'#c00',t.c2&&t.c2.toLowerCase()!==String(t.c1).toLowerCase()?t.c2:'#fff']}
 function mBall(x,y,ms){const b=document.getElementById('mb');if(!b)return;b.style.setProperty('--sd',Math.round(ms)+'ms');b.style.transform=`translate(${x}px,${y}px)`}
@@ -1570,6 +1602,7 @@ function finish(){if(live.done)return;live.done=true;
  const gd=live.intl||live.nt?null:gateDay(m);
  if(live.intl)news=iApply(live.res);else if(live.nt)news=ntApply(m);else if(live.cup)news=afterCup();else{earn=Math.round(PRIZE[tier(me())]*{win:1,draw:.5,loss:.25}[out]);news=applyRound(earn,out)}
  if(gd)news=[gd,...news];
+ if(live.fine)news.push('Your players crossed the halfway line while facing the challenge. The union is handed a fine.');
  {const nh=[];if(S)for(const x of S.hl||[]){if(x===hl0)break;nh.push(x)}try{clipShow(m,news,nh)}catch(e){}}
  const tot=(m.pos[0]+m.pos[1])||1,ph=Math.round(m.pos[0]/tot*100);
  $('#lctl').innerHTML=`<div style="width:100%"><p class="mut" style="margin:0 0 6px">Possession ${ph}% - ${100-ph}%. Tries ${m.ht} - ${m.at}.</p><h3>${out==='win'?'Victory!':out==='draw'?'A draw.':'Defeat.'} ${my}-${th}${m.et?' after extra time':''}</h3>
@@ -2090,6 +2123,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(d.release){const t=me(),p=byId(t,+d.release);if(!p||t.pl.length<=23)return;t.pl=t.pl.filter(x=>x!==p);p.w=null;p.con=null;p.list=0;S.fa.push(p);fixXV();S.news.unshift('Released '+p.n+'.');save();render();return}
  if(d.sell){const t=me(),p=byId(t,+d.sell);if(!p||t.pl.length<=23)return;S.budget+=Math.round(value(p)*.8);t.pl=t.pl.filter(x=>x!==p);S.news.unshift('Sold '+p.n+'.');fixXV();save();render();return}
  if(d.buy){const p=S.market.find(x=>x.id===+d.buy);if(!p||value(p)>S.budget)return;S.budget-=value(p);p.fit=100;p.w=wageOf(p);p.con=3;p.s0=p.ovr;me().pl.push(p);S.market=S.market.filter(x=>x!==p);S.news.unshift('Signed '+p.n+'.');save();render();return}
+ if(live&&d.pmt&&live.pre){pmTalk(d.pmt);return}if(live&&d.pmch&&live.pre){pmChall(d.pmch);return}
  if(d.talk){if(!live||live.ht)return;try{clearTimeout(live.to);live.pause=0;live.want=0;startSecond(d.talk)}catch(x){liveFail(x);return}$('#lctl').innerHTML=lctl();ctlDone();tick();return}
  if(d.hplan){live.hp=d.hplan;halfTime();return}
  if(d.job!=null){takeJob(+d.job);if(d.end==='1')newSeason(0);else{$('#ov').innerHTML='';tab='match';render()}return}
