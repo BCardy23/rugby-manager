@@ -859,6 +859,7 @@ function animMaul(g){const dx=150+(g.pos-50)*2.1,wob=Math.sin(performance.now()/
 
 // ---- Choices before every mini-game ----
 const CHO={
+ dmaul:(g)=>({t:`${g.op.t.n} have a lineout ten metres from your line. How do you defend the maul?`,o:[['sack','Sack the jumper','Hit the jumper as they land, before the maul forms. Mistime it and they are set.'],['hold','Let it form and hold it','Get bodies in, stop the drive and follow the swing.']]}),
  k5022:()=>({t:'You have the ball in your own half. Where do you kick it?',o:[['5022','Go for the 50:22','Bounce it into touch in their 22 and the lineout is yours. Miss and it is their ball.'],['long','Kick long and chase','Safer. Pin them deep and chase hard.']]}),
  goalline:(g)=>({t:`${g.op.t.n} are hammering away at your line. How do you defend?`,o:[['hold','Hold them up','Get under the ball. Pull it off and you win a goal-line drop-out.'],['chop','Chop tackle low','Easier to make, stops them short.']]}),
  qtap:()=>({t:'Penalty five metres from their line. What is the call?',o:[['tap','Quick tap and go','Catch them napping and go for the line.'],['corner','Kick to the corner','Set up a driving maul.'],['posts','Take the three points','A simple kick at goal.']]}),
@@ -950,6 +951,7 @@ const MGX={
   const loop=t=>{if(g.dead)return;if(g.ph===1){const e=(t-g.t1)/1000;g.x=50+46*Math.sin(e*3.1);const k=$('#mgmk');if(k)k.style.left=(4+g.x*.92)+'%'}g.raf=requestAnimationFrame(loop)};g.raf=requestAnimationFrame(loop)},
  jackal:(g)=>mgRuck(g,0),
  k5022:(g,i)=>MG5022(g,i),
+ dmaul:(g)=>mgMaulD(g),
  goalline:(g,i)=>mgTime(g,{wf:i.ch==='hold'?.75:1.25,scene:sceneGL,anim:animGL,title:`Goal-line defence! ${g.op.t.n} are at your line`,icon:'🛡',hint:i.ch==='hold'?'Three phases. Tap in the green each time. Win all three to hold them up over the line.':'Three phases. Tap in the green to chop them down.',w:[20,17,14].map(w=>w*clamp(g.my.pack/g.op.pack,.85,1.2)),sp:3.1,after:h=>{const s=h.reduce((a,b)=>a+b,0);return [s>=2.5?1:s>=1.5?.6:.2,s>=2.5?(i.ch==='hold'?'HELD UP! What a goal-line stand!':'Chopped down! They cough it up!'):s>=1.5?'You hold them out... just.':'They are over.']}}),
  qtap:(g,i)=>mgTime(g,{scene:sceneQT,anim:animQT,title:`Quick tap! ${sur(g.my.ps[8])} takes it`,icon:'⚡',hint:'Tap in the green to burst through, then again to dive over.',w:[18*clamp(g.my.backs/g.op.backs,.85,1.2),14],sp:3.3,after:h=>[h[0]>0&&h[1]>=1?1:h[0]+h[1]>=1?.5:0,h[0]>0&&h[1]>=1?'TRY! Over from the quick tap!':h[0]+h[1]>=1?'Held up short of the line.':'Smashed back. Turnover.']}),
  tackle:(g,i)=>mgTime(g,{wf:i.ch==='hold'?.7:1.35,scene:sceneTackle,start:()=>{fcl('fr','run');fmv('fr',200,124,2400);fmv('fb',192,107,2400)},anim:animTackle,title:`${i.who} has broken through!`,icon:'🏃',hint:'Last defender. Tap in the green to make the tackle.',w:[clamp((15+((g.my.def||70)-(g.op.att||70))/3)*(i.ch==='hold'?.75:1.3),7,30)],sp:3.6,after:h=>[h[0],h[0]>=1?(i.ch==='hold'?'Held up! Turnover ball!':'What a tackle! Try saved.'):h[0]>0?'Just a hand on him...':'Missed! He is away.']}),
@@ -1109,6 +1111,35 @@ function pmChall(k){clearTimeout(live.hk);const m=live.mine,my=mySd(),op=my===m.
  else t=`${my.t.n} link arms in a line and face ${ch} with respect.`;
  calc(my,0);m.ev.unshift({m:0,ty:'cm',txt:t,hs:0,as:0,sd:'h'});pmGo()}
 function pmGo(){live.pre=0;live.pause=0;$('#lctl').innerHTML=lctl();ctlDone();tick()}
+// ---- Defending a driving maul: sack it, or hold it and follow the swing ----
+function mgMaulD(g){const my=g.my,op=g.op,gg={my:op,op:my},pk=clamp(op.pack/my.pack,.8,1.25),inf=g.info,sack=inf.ch==='sack';g.m=sack?10:11;g.sw=0;g.view='side';g.ph='pre';
+ const ctl=`<div class="mgctl" id="dmctl"></div>`;
+ $('#lctl').innerHTML=mgPanel(`${op.t.n} driving maul, ${sack?'ten':'eleven'} metres from your line`,maulViews(gg)+`<div class="call" id="mgcall" style="top:4%;font-size:24px"></div><div class="track" id="dmtr" style="${sack?'':'display:none'}"><i class="zone" id="mgzone"></i><i class="mk" id="mgmk"></i></div><div class="tl" style="top:auto;bottom:3%"><span id="mgmt">10 m to your line</span><span>${esc(my.t.n)} defending</span></div>`,sack?'They catch the lineout. Tap SACK in the green, as the jumper lands.':'Tap HOLD fast. When they swing, shift the SAME way to follow it.').replace('<div class="row"><button data-act="mgauto">',ctl+'<div class="row"><button data-act="mgauto">');
+ const C=h=>{const e=$('#dmctl');if(e)e.innerHTML=h},call=t=>{const e=$('#mgcall');if(e)e.textContent=t},msg=t=>{const e=$('#mglean');if(e)e.textContent=t};
+ const end=(q,out,txt)=>{g.ph='end';inf.out=out;mgMsg(txt);C('');call('');g.to=setTimeout(()=>mgDone(q),2000)};
+ const holdC='<button data-mgsw="l">⟵ Shift left</button><button class="push" data-mgpush="1">HOLD!</button><button data-mgsw="r">Shift right ⟶</button><button data-mgsw="pull" style="grid-column:1/-1;padding:8px;font-size:14px">Pull it down (illegal: risk a penalty)</button><button class="vw" data-mgview="1">Camera: side-on (tap to change)</button>';
+ const hold=()=>{if(g.dead)return;g.ph='hold';const t=performance.now();g.t1=t;g.lt=t;g.ns=t+900;C(holdC);call('HOLD!');const tr=$('#dmtr');if(tr)tr.style.display='none';mgMsg('Tap HOLD fast. When they swing, shift the SAME way to follow it.')};
+ if(sack){const w=clamp(16+(my.pack-op.pack)/3,10,24),c=rnd(30,70);g.z=[c-w/2,c+w/2];const z=$('#mgzone');if(z){z.style.left=(4+g.z[0]*.92)+'%';z.style.width=(w*.92)+'%'}C('<button class="push" data-mgpush="1" style="grid-column:1/-1">SACK!</button>');call('Watch the jumper...');g.t1=performance.now()+400;g.ph='sack'}
+ else setTimeout(hold,900);
+ g.tap=t=>{if(g.ph==='sack'&&t>g.t1){g.ph='sk';const hit=g.x>=g.z[0]&&g.x<=g.z[1],near=!hit&&Math.min(Math.abs(g.x-g.z[0]),Math.abs(g.x-g.z[1]))<6;
+    if(hit){dust2(g);fmv('mlA',70,124,300);return end(1,'sacked','SACKED! You hit the jumper as they land. The maul never forms!')}
+    if(near){g.m=11.5;mgMsg('You get a piece of him. The maul forms but it is wobbling.')}else{g.m=9;mgMsg('Missed! They are set and driving.')}g.to=setTimeout(hold,800);return}
+  if(g.ph==='hold')g.m+=.3*clamp(my.pack/op.pack,.8,1.25)};
+ g.swing=d=>{if(g.ph!=='hold')return;const t=performance.now();
+  if(d==='pull'){g.ph='res';const seen=R()<(g.m<3?.6:.38);dust2(g);if(seen){if(g.m<3)return end(0,'pentry','Pulled down near the line. PENALTY TRY, and a yellow card!');return end(.2,'pen','The referee saw that. Penalty to them.')}return end(.8,'halt','It hits the deck. The referee waves play on!')}
+  if(g.lsw&&t-g.lsw<500)return;g.lsw=t;
+  if(g.swg&&!g.fol){g.fol=1;if(d===g.swg){g.m+=1.3;msg('Followed it! The swing goes nowhere.');g.sw=0}else{g.m-=1.4;msg('Wrong way! They surge round you.')}}else{g.m-=.3;msg('Hold your shape!')}};
+ g.cam=()=>maulView(g,{side:'behind',behind:'above',above:'side'}[g.view]);
+ const dur=6000,drain=1.8*pk;
+ const loop=t=>{if(g.dead)return;
+  if(g.ph==='sack'){const e=Math.max(0,(t-g.t1)/1000);g.x=50+46*Math.sin(e*3.0);const k=$('#mgmk');if(k)k.style.left=(4+g.x*.92)+'%'}
+  else if(g.ph==='hold'){const dt=(t-g.lt)/1000;g.lt=t;g.m=clamp(g.m-dt*drain,-1,12);
+   if(t>=g.ns){if(g.swg&&!g.fol){g.m-=1.2;msg('They swung round you!')}g.swg=R()<.5?'l':'r';g.fol=0;g.sw=g.swg==='l'?-24:24;msg(`They swing ${g.swg==='l'?'LEFT':'RIGHT'}! Shift ${g.swg==='l'?'LEFT':'RIGHT'}!`);g.ns=t+rnd(1100,1700)}
+   else g.sw*=.97;
+   const left=(dur-(t-g.t1))/1000;call(left>0?left.toFixed(1):'');const mt=$('#mgmt');if(mt)mt.textContent=g.m<=0?'Over the line':g.m.toFixed(1)+' m to your line';
+   if(g.m<=0){g.ph='res';dust2(g);return end(0,'over','They drive it over your line.')}
+   if(left<=0){g.ph='res';const m=g.m;if(m>=6)return end(1,'stopped','Stopped dead! Use it or lose it. Scrum to you!');if(m>=2)return end(.6,'held','You hold it. They have to recycle.');return end(.4,'held','Held right on your line!')}}
+  maulDraw(g);g.raf=requestAnimationFrame(loop)};g.raf=requestAnimationFrame(loop)}
 // ---- Mini-game scenes: the scrum and lineout close-ups move as you tap ----
 function kitC(t){return [t.c1||'#c00',t.c2&&t.c2.toLowerCase()!==String(t.c1).toLowerCase()?t.c2:'#fff']}
 function mBall(x,y,ms){const b=document.getElementById('mb');if(!b)return;b.style.setProperty('--sd',Math.round(ms)+'ms');b.style.transform=`translate(${x}px,${y}px)`}
@@ -1163,9 +1194,9 @@ function miniEvent(){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,us=my===m.H
  const sc=(side,pt,tr)=>{if(side===m.H){m.hs+=pt;m.ht+=tr}else{m.as+=pt;m.at+=tr}};
  const push=(ty,txt,side)=>{m.ev.push({m:min,ty,txt,sd:side===m.H?'h':'a',hs:m.hs,as:m.as})};
  const pen=(side,txt)=>{const k=side.ps[9];sc(side,3,0);m.pts.set(k,(m.pts.get(k)||0)+3);m.imp.set(k,(m.imp.get(k)||0)+1);push('pen',txt.replace('{k}',sur(k)),side)};
- const MW={kick:4,scrum:3,lineout:3,jackal:5,lsteal:3,tackle:2.5,drop:1.2,restart:2,sidestep:2.5,maul:2,k5022:1.6,goalline:1.8,qtap:1.4},type=wpick(Object.keys(MW),k=>MW[k]);
+ const MW={kick:4,scrum:3,lineout:3,jackal:5,lsteal:3,tackle:2.5,drop:1.2,restart:2,sidestep:2.5,maul:2,k5022:1.6,goalline:1.8,qtap:1.4,dmaul:2},type=wpick(Object.keys(MW),k=>MW[k]);
  const ctx={m,my,op,us,min,sc,push,pen};const fTry=(p,txt)=>{sc(my,5,1);m.pts.set(p,(m.pts.get(p)||0)+5);m.imp.set(p,(m.imp.get(p)||0)+3);m.tr.set(p,(m.tr.get(p)||0)+1);convKick(my,txt,m,sc,push)},fwdP=()=>wpick(my.ps.slice(0,8),(x,i)=>[1,3,1,1,1,1.5,1.5,2][i]*x.ovr);
- if(!['kick','scrum','lineout','lsteal','k5022','goalline','qtap'].includes(type)){miniMore(type,ctx);return}
+ if(!['kick','scrum','lineout','lsteal','k5022','goalline','qtap','dmaul'].includes(type)){miniMore(type,ctx);return}
  const opTry=(txt)=>{const p=wpick(op.ps.slice(0,8),(x,i)=>[1,3,1,1,1,1.5,1.5,2][i]*x.ovr),k=op.ps[9];sc(op,5,1);m.pts.set(p,(m.pts.get(p)||0)+5);m.imp.set(p,(m.imp.get(p)||0)+3);m.tr.set(p,(m.tr.get(p)||0)+1);txt=txt.replace('{p}',p.n);if(R()<clamp(.6+(op.kick-70)/60,.3,.9)){sc(op,2,0);m.pts.set(k,(m.pts.get(k)||0)+2);txt+=' '+sur(k)+' converts.'}else txt+=' '+sur(k)+' misses the conversion.';push('try',txt,op)};
  const maulOn=(txt0)=>startMini('maul',{ch:'straight'},q2=>{if(q2==null)q2=clamp(.5+(my.pack-op.pack)/60+(R()-.5)*.5,0,1);if(q2>=.65){const p=fwdP();fTry(p,txt0+' The maul drives over and '+p.n+' scores!');return}if(q2>=.45)pen(my,'They pull the maul down, and {k} kicks the penalty.');else push('fl','The maul is stopped and '+op.t.n+' win the turnover.',op);mgResume()});
  if(type==='k5022'){const inf={};startMini('k5022',inf,q=>{const k=my.ps[9];if(q==null)q=R()<clamp(.3+(my.kick-70)/80,.15,.55)?1:R()<.5?.5:0;
@@ -1174,6 +1205,13 @@ function miniEvent(){const m=live.mine,my=mySd(),op=my===m.H?m.A:m.H,us=my===m.H
    else if(q>=.5)push('fl',sur(k)+' finds touch. '+op.t.n+' throw in.',op);
    else if(q>0)push('fl',op.t.n+' gather the kick and counter-attack.',op);
    else push('fl',sur(k)+' kicks it out on the full. Lineout to '+op.t.n+' back where it was kicked.',op);mgResume()});return}
+ if(type==='dmaul'){const inf={};startMini('dmaul',inf,q=>{const p=fwdP(),o=inf.out;if(q==null){q=clamp(.5-(op.pack-my.pack)/50+(R()-.5)*.5,0,1);if(q<.3)opTry('The maul rumbles over and {p} touches down.');else push('fl',q>.7?'The maul is stopped dead. Scrum to '+my.t.n+'.':'You hold the maul. '+op.t.n+' recycle.',q>.7?my:op);mgResume();return}
+   if(o==='sacked'){m.imp.set(p,(m.imp.get(p)||0)+2);push('fl','Sacked! '+p.n+' smashes the jumper before the maul can form. Turnover!',my)}
+   else if(o==='stopped'){m.imp.set(p,(m.imp.get(p)||0)+2);push('fl','Maul stopped! Use it or lose it, and it is a scrum to '+my.t.n+'.',my)}
+   else if(o==='held'||o==='halt')push('fl','You hold up the maul. '+op.t.n+' have to recycle.',op);
+   else if(o==='pen')pen(op,'Maul pulled down. Penalty, and {k} kicks it.');
+   else if(o==='pentry'){sc(op,7,1);my.bin=min+10;push('try','PENALTY TRY to '+op.t.n+'! '+p.n+' pulled the maul down and goes to the sin bin.',op)}
+   else opTry('The maul rumbles over and {p} touches down.');mgResume()});return}
  if(type==='goalline'){const inf={};startMini('goalline',inf,q=>{if(q==null)q=R()<clamp(.45+(my.pack-op.pack)/50,.2,.75)?1:R()<.5?.6:.2;
    if(q>=1){const p=fwdP();m.imp.set(p,(m.imp.get(p)||0)+3);push('fl',inf.ch==='hold'?'Held up over the line by '+p.n+'! Goal-line drop-out to '+my.t.n+'.':'Big goal-line defence! '+p.n+' chops them down and they knock on. Scrum to '+my.t.n+'.',my)}
    else if(q>=.5){if(R()<.4)pen(op,'They are held short but win the penalty, and {k} kicks it.');else push('fl','Held short! '+my.t.n+' survive the siege.',my)}
