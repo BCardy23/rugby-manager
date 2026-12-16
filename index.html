@@ -1676,6 +1676,16 @@ function clipShow(m,news,hls){if(localStorage.getItem('rugbymgr.clip')==='off')r
  const body=`${my>th?'It was a day to remember':my<th?'It was a day to forget':'Honours even'} for ${esc(t.n)}${S&&S.mgr&&!S.pc?' and '+esc(S.mgr):''}. ${tryS.length?'Tries came from '+esc(tryS.slice(0,6).join(', '))+'. ':'Neither side could find the line. '}${pom?esc(pom)+' was named player of the match. ':''}${esc((news.find(n=>/table|top|bottom|place|position/i.test(n))||news[0]||'').slice(0,160))}`;
  const d=document.createElement('div');d.className='clipbg';d.innerHTML=`<div class="clip" role="dialog" aria-label="Newspaper headline"><div class="mast">${esc(paper)}</div><div class="dl"><span>${live&&live.intl?esc(comp().n):'Season '+SS.season}</span><span>${live&&(live.intl||live.nt)?'Test match':'Round '+SS.round}</span><span>Price 50p</span></div><div class="hd">${esc(h)}</div><div class="ph">${crest(m.H.t,46)}<b>${m.hs} - ${m.as}</b>${crest(m.A.t,46)}</div><p class="cap">${esc(m.H.t.n)} v ${esc(op===m.H.t?t.n:op.n)}${m.et?', after extra time':''}.</p><p class="bd">${body}</p>${star?`<div class="also"><b>Also inside:</b> ${esc(star)}</div>`:''}<div class="tap">Tap to close</div></div>`;
  const close=()=>{d.remove();clearTimeout(d._t)};d.addEventListener('click',close);d._t=setTimeout(close,9000);document.body.appendChild(d)}
+function matchStats(m){const H=m.H,A=m.A,tot=(m.pos[0]+m.pos[1])||1,ph=Math.round(m.pos[0]/tot*100);let sd=(m.hs*31+m.as*17+(m.ht||0)*7)%9973;const r=()=>(sd=(sd*9301+49297)%233280)/233280;
+ const cnt=(side,f)=>m.ev.filter(e=>e.sd===side&&f(e)).length,ev=m.ev;
+ const pg=side=>cnt(side,e=>e.ty==='pen'&&!/drop goal/i.test(e.txt)),dg=side=>cnt(side,e=>e.ty==='pen'&&/drop goal/i.test(e.txt)),yc=side=>{const nm=(side==='h'?H:A).all.map(p=>p.n);return ev.filter(e=>e.ty==='card'&&nm.some(n=>e.txt.includes(n))).length};
+ const cv=side=>{const sc=side==='h'?m.hs:m.as,tr=side==='h'?m.ht:m.at;return clamp(Math.round((sc-5*tr-3*(pg(side)+dg(side)))/2),0,tr)};
+ const pk=clamp(H.pack/A.pack,.8,1.25),ter=clamp(Math.round(ph+(m.hs-m.as)*.4+(r()-.5)*8),25,75);
+ const lo=(k)=>{const n=Math.round(10+r()*8),w=Math.round(n*clamp(.85+(k-1)*.5+(r()-.5)*.12,.6,1));return [w,n]},sq=(k)=>{const n=Math.round(5+r()*7),w=Math.round(n*clamp(.88+(k-1)*.6+(r()-.5)*.1,.6,1));return [w,n]};
+ const poss=[ph,100-ph],tk=[0,1].map(i=>Math.round(90+poss[1-i]*1.6+r()*30)),mt=[0,1].map(i=>Math.round(tk[i]*(.06+r()*.06))),car=[0,1].map(i=>Math.round(60+poss[i]*1.4+r()*20)),met=[0,1].map(i=>Math.round(car[i]*(2.6+r()*1.6)+[m.ht,m.at][i]*25)),to=[0,1].map(()=>Math.round(4+r()*7)),pc=[0,1].map(()=>Math.round(7+r()*7));
+ const L1=lo(pk),L2=lo(1/pk),S1=sq(pk),S2=sq(1/pk);
+ return [['Possession',poss[0]+'%',poss[1]+'%'],['Territory',ter+'%',(100-ter)+'%'],['Tries',m.ht,m.at],['Conversions',cv('h'),cv('a')],['Penalty goals',pg('h'),pg('a')],['Drop goals',dg('h'),dg('a')],['Carries',car[0],car[1]],['Metres made',met[0],met[1]],['Tackles made',tk[0]+' / '+(tk[0]+mt[0]),tk[1]+' / '+(tk[1]+mt[1])],['Turnovers won',to[0],to[1]],['Lineouts won',L1[0]+' / '+L1[1],L2[0]+' / '+L2[1]],['Scrums won',S1[0]+' / '+S1[1],S2[0]+' / '+S2[1]],['Penalties conceded',pc[0],pc[1]],['Yellow cards',yc('h'),yc('a')]]}
+function statsUI(m){return `<details class="card" style="margin-top:12px"><summary style="display:block"><b>Match stats</b>&nbsp;${esc(m.H.t.n)} v ${esc(m.A.t.n)}</summary><table style="width:100%;border-collapse:collapse;margin-top:6px">${matchStats(m).map(([k,a,b])=>`<tr><td class="n" style="padding:3px 6px;width:28%"><b>${a}</b></td><td style="text-align:center;color:var(--mut)">${k}</td><td style="padding:3px 6px;width:28%;text-align:right"><b>${b}</b></td></tr>`).join('')}</table></details>`}
 function finish(){if(live.done)return;live.done=true;
  const m=live.mine,us=isMe(m.H.t),my=us?m.hs:m.as,th=us?m.as:m.hs;
  const out=my>th?'win':my<th?'loss':'draw';let earn=0,news;const hl0=(S&&S.hl||[])[0];
@@ -1687,7 +1697,7 @@ function finish(){if(live.done)return;live.done=true;
  const tot=(m.pos[0]+m.pos[1])||1,ph=Math.round(m.pos[0]/tot*100);
  $('#lctl').innerHTML=`<div style="width:100%"><p class="mut" style="margin:0 0 6px">Possession ${ph}% - ${100-ph}%. Tries ${m.ht} - ${m.at}.</p><h3>${out==='win'?'Victory!':out==='draw'?'A draw.':'Defeat.'} ${my}-${th}${m.et?' after extra time':''}</h3>
  <p style="margin:6px 0">Player of the match: <b>${esc(m.pom.n)}</b> (${esc((m.H.all.includes(m.pom)?m.H:m.A).t.n)}).${earn?' Prize money '+money(earn)+'.':''}</p>
- <ul class="news">${news.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>${live.intl||live.nt?rtUI(rtFor(m)):rtUI()}${pressUI(out,m)}<button class="go" data-act="cont">Continue</button></div>`}
+ <ul class="news">${news.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>${statsUI(m)}${live.intl||live.nt?rtUI(rtFor(m)):rtUI()}${pressUI(out,m)}<button class="go" data-act="cont">Continue</button></div>`}
 function applyMatches(ms,news){
  for(const m of ms){if(!m.cup)S.res.push({lg:m.lg,round:m.round,h:m.H.t.id,a:m.A.t.id,hs:m.hs,as:m.as,ht:m.ht,at:m.at});
   for(const sd of [m.H,m.A]){const t=sd.t,xs=new Set(sd.all.map(p=>p.id)),mine=t.id===S.club;
