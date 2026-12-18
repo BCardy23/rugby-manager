@@ -597,6 +597,10 @@ const M3={R:null,cv:null,run:0,mat:{},geo:{},stad:null,fail:0,
    const doP=(arr,pre)=>arr.forEach((p,i)=>{const [dx,dy]=M3.tr(pre+i),base=Z0+zOf(LX[i]);p.position.z=base+dx*.085;const up=-dy;
     if(up>10){M3.pose(p,{arms:'up',lift:up*.065},t);if(up*.065>hi){hi=up*.065;hz=p.position.z}}else if(up>1.5||Math.abs(dx)>3){M3.pose(p,{arms:'lift',crouch:.15+up*.02},t)}else M3.pose(p,{arms:'ready',crouch:.24,lean:.28},t)});
    doP(H,'mh');doP(O,'mo');
+   // the pod: front and back lifters close in on the jumper, hands under the thighs, and rise with him
+   [H,O].forEach(arr=>{let j=-1,jl=0;arr.forEach((p,i)=>{const l=p.userData.hips.position.y-.95;if(l>jl+.2){jl=l;j=i}});if(j<0)return;const J=arr[j];
+    [j-1,j+1].forEach((k,n)=>{const p=arr[k];if(!p)return;const sd=n?1:-1;p.position.z+=((J.position.z+sd*.4)-p.position.z)*.6;M3.pose(p,{arms:'lift',crouch:Math.max(0,.3-jl*.25),lift:Math.min(.12,jl*.08)},t);
+     const u=p.userData,r=2.2+Math.min(.75,jl*.5);u.aA.rotation.z=r;u.aB.rotation.z=r;u.aA.rotation.x=-sd*.25;u.aB.rotation.x=-sd*.25;u.torso.rotation.x=-sd*.12})});
    const [bx,by]=M3.tr('mb'),bz=Z0+zOf(bx),gone=Math.abs(bz-thr.position.z)>.8;M3.pose(thr,gone?{arms:'push',lean:.3,crouch:.1}:{arms:'up',lean:-.2},t);
    ball.position.set(X,Math.max(.15,(94-by)*.058+.4),bz);ball.rotation.y=Math.PI/2;if(gone&&ball.position.y>1)ball.rotation.x+=.35;
    const tgt=new T.Vector3(X,1.5+hi*.5,Z0+4.5+(hz-Z0-4.5)*.45);const want=new T.Vector3(X-5.2,2.6+hi*.4,Z0-2.6+(hz-Z0)*.3);cp.lerp(want,.05);s.cam.position.copy(cp);s.cam.lookAt(tgt);
