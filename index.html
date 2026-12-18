@@ -313,7 +313,7 @@ const M3={R:null,cv:null,run:0,mat:{},geo:{},stad:null,fail:0,
  toggle(on){const z=$('#mgz');M3.run++;if(z){z.classList.remove('m3on');const c=z.querySelector('.m3c');if(c)c.remove();const b=z.querySelector('.m3b');if(b)b.remove();const t=z.querySelector('.m3t');if(t)t.remove()}if(on&&M3.last&&MG===M3.last.g)M3.mount(M3.last.kind,M3.last.g);else if(z&&typeof THREE!=='undefined')z.insertAdjacentHTML('beforeend','<button class="m3b" data-m3="on">Switch to 3D</button>')},
  txt(){const m=document.getElementById('mt'),r=document.getElementById('rfb'),o=document.getElementById('m3t');if(!o)return;let t='';if(r&&+getComputedStyle(r).opacity>.5){const x=document.getElementById('rft');t=x?'Referee: '+x.textContent:''}else if(m)t=m.textContent;if(o.textContent!==t)o.textContent=t},
  auto(g){const z=$('#mgz');if(!z||!g||g.dead||z.querySelector('.m3c')||z.querySelector('.m3b'))return;const sv=z.querySelector('svg');if(!sv)return;
-  const k=z.querySelector('#mjpw')?'maul':z.querySelector('#mh0')?'line':z.querySelector('#mL')&&z.querySelector('#mR')?'scrum':z.querySelector('#kk')&&z.querySelector('#fl1')?'kick':sv.querySelector('[data-k]')&&!sv.querySelector('#chg,#mgsc5022')&&!/viewBox="0 0 300 200"/.test(sv.outerHTML.slice(0,80))?'mirror':null;if(k)M3.mount(k,g)},
+  const k=z.querySelector('#k5aim')?'k5022':z.querySelector('#mjpw')?'maul':z.querySelector('#mh0')?'line':z.querySelector('#mL')&&z.querySelector('#mR')?'scrum':z.querySelector('#kk')&&z.querySelector('#fl1')?'kick':sv.querySelector('[data-k]')&&!sv.querySelector('#chg,#mgsc5022')&&!/viewBox="0 0 300 200"/.test(sv.outerHTML.slice(0,80))?'mirror':null;if(k)M3.mount(k,g)},
  hold(P){const H=new THREE.Group();H.add(P);return H},
  // ---- Generic: mirror any side-on 2D scene (figures carry data-k) into 3D ----
  mirrorSet(g,s,z){const T=THREE,sv=z.querySelector('svg'),X0=-19,Z0=-8,K=.031,list=[];const base=sv.getScreenCTM();if(!base)return null;
@@ -374,6 +374,37 @@ const M3={R:null,cv:null,run:0,mat:{},geo:{},stad:null,fail:0,
    kk.position.copy(kp);M3.pose(kk,kpose,t);if(k3&&(now-k3.t)/1000>(drop?.12:.38)&&(now-k3.t)/1000<1.2){const u=kk.userData;u.lA.rotation.z=-1.4}
    flags.forEach(P=>M3.pose(P,{arms:fl?'up':'side'},t));
    const bp=ball.position,fol=k3?clamp(((now-k3.t)/1000-.4)/1.2,0,.75):0,want=new T.Vector3(BX,2.3,BZ+1.4).addScaledVector(dir,-6.5);want.lerp(new T.Vector3(bp.x-6,bp.y+1.2,bp.z*.6),fol);if(!cam)cam=want.clone();cam.lerp(want,.12);s.cam.position.copy(cam);s.cam.lookAt(50,3+fol*2,BZ*.15);s.sun.position.set(BX-10,20,BZ+12);s.sun.target.position.set(BX+10,0,BZ)}},
+ // ---- 50:22 kick: reads the top-down 2D scene (#k5aim, #k5b, target rect) and shows it from behind the kicker ----
+ k5Set(g,s){const T=THREE,[a1,a2]=kitC(g.my.t),[b1,b2]=kitC(g.op.t),sv=document.querySelector('#mgz svg');
+  const PX=x=>x<=226?(x-120)/106*28:28+(x-226)/58*22,PZ=y=>-35+(y-20)*.305,lerp=(a,b,u)=>a+(b-a)*clamp(u,0,1);
+  const mk=(c1,c2,n,x,y,i)=>{const p=M3.player(c1,c2,{shorts:shortsOf(c1,c2),num:n,skin:['#e0ac84','#c68c62','#8d5a3b','#f0c8a6'][i%4],hair:['#2a1d14','#6b4a2a','#111','#b58a4c'][i%4],hs:i%5});p.position.set(PX(x),0,PZ(y));s.act.add(p);p.userData.h=[PX(x),PZ(y)];return p};
+  const kk=mk(a1,a2,10,48,150,0);const O=[[150,60],[180,120],[205,90],[250,150],[262,60],[278,110]].map(([x,y],i)=>{const p=mk(b1,b2,[11,13,12,15,14,10][i],x,y,i+1);p.rotation.y=Math.PI/2;return p});
+  const M=[[70,110],[90,60],[110,165]].map(([x,y],i)=>{const p=mk(a1,a2,[11,14,13][i],x,y,i+2);p.rotation.y=-Math.PI/2;return p});
+  const ball=M3.ball();s.act.add(ball);
+  const ring=new T.Mesh(M3.g('k5r',()=>new T.RingGeometry(1.9,2.5,32)),M3.m('#f5c518',{transparent:true,opacity:.9,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;s.act.add(ring);
+  const rc=sv&&[...sv.querySelectorAll('rect[fill="#f5c518"]')].pop();if(rc){const x=+rc.getAttribute('x'),w=+rc.getAttribute('width'),h=+rc.getAttribute('height'),x0=PX(x),x1=PX(x+w),z0=PZ(22),z1=PZ(22+h);
+   const zn=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),M3.m('#f5c518',{transparent:true,opacity:.42,side:T.DoubleSide}));zn.rotation.x=-Math.PI/2;zn.position.set((x0+x1)/2,.03,(z0+z1)/2);s.act.add(zn)}
+  const trk=new T.Line(new T.BufferGeometry(),new T.LineDashedMaterial({color:'#ffffff',dashSize:.6,gapSize:.4,transparent:true,opacity:.8}));s.act.add(trk);let pts=[];
+  const mat=id=>{const e=document.getElementById(id);if(!e)return null;const m=getComputedStyle(e).transform;if(!m||m==='none')return [1,0,0];const v=m.match(/-?[\d.]+(e-?\d+)?/g).map(Number);return v.length>=6?[Math.hypot(v[0],v[1]),v[4],v[5]]:[1,0,0]};
+  let cam=null,look=null,kt=null,land=null,ch=0;
+  return t=>{const now=performance.now(),fly=g.ph==='fly'||g.ph==='end'||g.ph==='done',am=mat('k5aim')||[1,240,30],ax=PX(am[1]),az=PZ(am[2]);
+   ring.position.x=ax;ring.position.z=az;ring.visible=!fly||!kt||now-kt<300;ring.scale.setScalar(1+Math.sin(t*6)*.08);
+   const bm=mat('k5b');if(fly&&!kt)kt=now;const ke=kt?(now-kt)/1000:-1;
+   // kicker: holds the ball, then drops it on to the boot
+   const kp=kk.position,dir=new T.Vector3(ax-kp.x,0,az-kp.z).normalize();if(!kt)kk.rotation.y=Math.atan2(-dir.z,dir.x);
+   if(!kt)M3.pose(kk,{arms:'carry'},t);else if(ke<.35){M3.pose(kk,{arms:'side',lean:-.12},t);kk.userData.lA.rotation.z=lerp(.5,-1.5,ke/.25)}else M3.pose(kk,{arms:ke<1.4?'side':'run',step:ke<1.4?0:.6,spd:12},t);
+   if(bm){const h=Math.max(0,(bm[0]-1)/.8)*16,bx=PX(bm[1]),bz=PZ(bm[2]);
+    if(!kt){ball.position.set(kp.x+dir.x*.35,1.05,kp.z+dir.z*.35);ball.rotation.set(0,0,1.3)}else{ball.position.set(bx,.15+h,bz);ball.rotation.z-=.25;ball.scale.setScalar(1+Math.min(h,6)*.08);ball.scale.x*=1.45;if(h>.1){pts.push(ball.position.clone());if(pts.length>2){trk.geometry.setFromPoints(pts);trk.computeLineDistances()}}else if(!land&&ke>.6){land={x:bx,z:bz,t:now}}if(kt&&bz<-35.3&&!ch){ch=1;if(!g.chr){g.chr=1;M3.cheer()}}}}
+   if(land&&!land.c){land.c=1;M3.burst&&M3.burst(s,land.x,land.z)}
+   // chasers and the back three react once it is in the air
+   const tgt=land||(kt?{x:ax,z:az}:null);
+   M.forEach((p,i)=>{if(!tgt){M3.pose(p,{arms:'side'},t);return}const d=new T.Vector3(tgt.x-p.position.x-2-i,0,tgt.z+3*i-p.position.z);if(d.length()>1.2){p.position.addScaledVector(d.normalize(),.11);p.rotation.y=Math.atan2(-d.z,d.x);M3.pose(p,{arms:'run',step:.8,spd:16},t)}else M3.pose(p,{arms:'side'},t)});
+   O.forEach((p,i)=>{if(!tgt){M3.pose(p,{arms:'side'},t);return}const back=i>=3,tx=back?tgt.x+1.5*(i-4):p.userData.h[0]+(kt?-.2:0),tz=back?tgt.z+(i-4)*2.2:p.userData.h[1]+(tgt.z-p.userData.h[1])*.25;const d=new T.Vector3(tx-p.position.x,0,tz-p.position.z);
+    if(d.length()>.8){p.position.addScaledVector(d.normalize(),back?.1:.05);p.rotation.y=Math.atan2(-d.z,d.x);M3.pose(p,{arms:'run',step:.8,spd:15},t)}else{p.rotation.y=Math.PI/2+Math.atan2(kp.z-p.position.z,-(kp.x-p.position.x))*0;M3.pose(p,{arms:land?'side':'ready'},t)}});
+   // camera behind and above the kicker, swinging to follow the ball
+   const bp=ball.position,fol=kt?clamp((ke-.2)/1,0,.85):0;const want=new T.Vector3(kp.x-dir.x*8,10.5,kp.z-dir.z*8+3).lerp(new T.Vector3(bp.x-12,Math.max(9,bp.y*.5+8),Math.max(bp.z,-30)+20),fol);
+   const lk=new T.Vector3(kp.x+(ax-kp.x)*.42,0,kp.z+(az-kp.z)*.42).lerp(new T.Vector3(bp.x,bp.y*.4,Math.max(bp.z,-31)),fol);if(!cam){cam=want.clone();look=lk.clone()}cam.lerp(want,.08);look.lerp(lk,.1);s.cam.position.copy(cam);s.cam.lookAt(look);
+   s.sun.position.set(look.x-10,24,look.z+12);s.sun.target.position.copy(look);M3.burstTick&&M3.burstTick()}},
  obs(){if(M3._ob||typeof MutationObserver==='undefined')return;M3._ob=new MutationObserver(()=>{if(typeof MG!=='undefined'&&MG&&$('#mgz'))setTimeout(()=>{try{M3.auto(MG)}catch(e){}},40)});M3._ob.observe(document.body,{childList:true,subtree:true})},
 
  // ---- TMO: 3D broadcast replay in the live pitch box ----
@@ -514,7 +545,7 @@ const M3={R:null,cv:null,run:0,mat:{},geo:{},stad:null,fail:0,
   requestAnimationFrame(loop);return true},
  mount(kind,g){if(typeof THREE==='undefined')return;if(M3.cv)M3.cv.classList.remove('m3lp');M3.last={kind,g};const z=$('#mgz');if(!z)return;if(!M3.ok()||!M3.init()){if(!M3.fail&&!z.querySelector('.m3b'))z.insertAdjacentHTML('beforeend','<button class="m3b" data-m3="on">Switch to 3D</button>');return}const s=M3.scene();z.classList.add('m3on');z.insertBefore(M3.cv,z.firstChild);
   if(!z.querySelector('.m3b'))z.insertAdjacentHTML('beforeend','<button class="m3b" data-m3="off">3D · tap for 2D</button>');
-  const st=kind==='maul'?M3.maulSet(g,s):kind==='line'?M3.lineSet(g,s):kind==='scrum'?M3.scrumSet(g,s):kind==='kick'?M3.kickSet(g,s):M3.mirrorSet(g,s,z);if(!st)return;if(!z.querySelector('.m3t'))z.insertAdjacentHTML('beforeend','<div class="m3t" id="m3t"></div>');const my=++M3.run,t0=performance.now();
+  const st=kind==='maul'?M3.maulSet(g,s):kind==='line'?M3.lineSet(g,s):kind==='scrum'?M3.scrumSet(g,s):kind==='kick'?M3.kickSet(g,s):kind==='k5022'?M3.k5Set(g,s):M3.mirrorSet(g,s,z);if(!st)return;if(!z.querySelector('.m3t'))z.insertAdjacentHTML('beforeend','<div class="m3t" id="m3t"></div>');const my=++M3.run,t0=performance.now();
   const loop=t=>{if(M3.run!==my||!M3.cv.isConnected||g.dead){if(M3.run===my)M3.run++;return}
    const w=z.clientWidth,h=z.clientHeight;if(w&&h&&(M3.cv._w!==w||M3.cv._h!==h)){M3.R.setSize(w,h,false);s.cam.aspect=w/h;s.cam.updateProjectionMatrix();M3.cv._w=w;M3.cv._h=h}
    try{st((t-t0)/1000);M3.crowdTick();M3.txt()}catch(e){M3.run++;return}M3.R.render(s.sc,s.cam);requestAnimationFrame(loop)};requestAnimationFrame(loop)},
