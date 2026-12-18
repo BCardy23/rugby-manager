@@ -165,7 +165,7 @@ details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;fo
 .clip .also{font-size:12px;border-top:1px solid #1b1a17;margin-top:8px;padding-top:5px}
 .clip .tap{font-family:system-ui,sans-serif;font-size:11px;text-align:center;color:#555;margin-top:8px}
 .mgk{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
-.m3c{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:block}.mgz.m3on>svg{visibility:hidden}.mgz.m3on .lean{top:auto;bottom:24%}.m3b{position:absolute;right:6px;top:6px;z-index:5;padding:3px 8px!important;font-size:11px!important;min-height:0!important;border-radius:8px;background:#000a!important;color:#fff!important;border:1px solid #fff6!important;width:auto!important}.m3t{position:absolute;left:0;right:0;top:4%;text-align:center;font:700 18px Oswald,sans-serif;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}
+.mg:has([data-mgsw]) .mgz{touch-action:none}.mgz.swf::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#fff0,#fff3,#fff0);animation:swf .35s ease-out}@keyframes swf{from{opacity:1}to{opacity:0}}.m3c{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:block}.mgz.m3on>svg{visibility:hidden}.mgz.m3on .lean{top:auto;bottom:24%}.m3b{position:absolute;right:6px;top:6px;z-index:5;padding:3px 8px!important;font-size:11px!important;min-height:0!important;border-radius:8px;background:#000a!important;color:#fff!important;border:1px solid #fff6!important;width:auto!important}.m3t{position:absolute;left:0;right:0;top:4%;text-align:center;font:700 18px Oswald,sans-serif;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}
 .mgk .w{transition:transform var(--sd,.4s) cubic-bezier(.3,.1,.3,1);transform-box:view-box}
 .fg .lA,.fg .lB,.fg .aA,.fg .aB{transform-box:fill-box;transform-origin:50% 0;transition:transform .15s}
 .fg.run .lA,.fg.run .aB{animation:fsw .26s ease-in-out infinite alternate}.fg.run .lB,.fg.run .aA{animation:fsw .26s ease-in-out infinite alternate-reverse}
@@ -268,6 +268,7 @@ const M3={R:null,cv:null,run:0,mat:{},geo:{},stad:null,fail:0,
   const a=o.arms||'side';let A=[0,0,.15],B=[0,0,.15];
   if(a==='up'){A=[0,Math.PI*.95,.1];B=[0,Math.PI*.95,.1]}else if(a==='bind'){A=[-.5,1.35,.9];B=[.5,1.35,.9]}else if(a==='push'){A=[-.25,1.5,.3];B=[.25,1.5,.3]}else if(a==='carry'){A=[0,.9,1.4];B=[0,.6,1.2]}else if(a==='lift'){A=[0,2.4,.3];B=[0,2.4,.3]}else if(a==='run'){A=[0,-sw*1.2,.9];B=[0,sw*1.2,.9]}else if(a==='wrap'){A=[-.55,1.45,.2,1.5];B=[.55,1.45,.2,-1.5]}else if(a==='wrapHi'){A=[-.5,2.0,.2,1.5];B=[.5,2.0,.2,-1.5]}else if(a==='wrapDv'){A=[-.45,2.45,.25,1.3];B=[.45,2.45,.25,-1.3]}else if(a==='tuck'){A=[.12,-.45,1.75,0];B=[-.12,-.45,1.75,0]}
   u.aA.rotation.set(A[0],0,A[1]);u.aB.rotation.set(B[0],0,B[1]);u.aA.userData.el.rotation.z=A[2];u.aB.userData.el.rotation.z=B[2];u.aA.userData.el.rotation.x=A[3]||0;u.aB.userData.el.rotation.x=B[3]||0;
+  if(!st&&!cr&&!(o.lean||0)){const br=performance.now()/1000+u.ph;u.torso.rotation.x=Math.sin(br*1.6)*.018;u.head.rotation.x=Math.sin(br*.7)*.05}else{u.torso.rotation.x=0;u.head.rotation.x=0}
   const tw=Math.sin(ph)*.17*st;u.torso.rotation.y=tw;u.head.rotation.y=-tw*.7;u.hips.position.y+=Math.abs(Math.cos(ph))*.04*st;
   u.head.rotation.z=(o.lean||0)*.6},
  crowdTex(){const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');x.fillStyle='#262b35';x.fillRect(0,0,512,256);const cols=['#c8102e','#0047ab','#f5c518','#ffffff','#1d1d1d','#2e9d57','#e07a1f','#7a4fa0','#d9d9d9'],sk=['#f1c9a5','#d9a47a','#a8714a','#6b4128'];
@@ -336,10 +337,10 @@ const M3={R:null,cv:null,run:0,mat:{},geo:{},stad:null,fail:0,
    // keep bodies from passing through each other: nudge overlapping players apart across the field
    list.forEach(o=>{o.tz=0});for(let a=0;a<list.length;a++)for(let b=a+1;b<list.length;b++){const A=list[a],B=list[b];if(A.lying||B.lying)continue;const con=A.con||B.con,mx=con?.32:.7,mz=con?.22:.8,ddx=Math.abs(A.wx-B.wx),ddz=A.wz-B.wz;
     if(ddx<mx&&Math.abs(ddz)<mz){const push=(mz-Math.abs(ddz))/2,sg=ddz===0?(a%2?1:-1):Math.sign(ddz);A.tz+=sg*push;B.tz-=sg*push}}
-   list.forEach(o=>{if(o.oz==null)o.oz=0;o.oz+=(o.tz-o.oz)*.2;o.H.position.set(o.wx,0,o.wz+o.oz)});
+   list.forEach(o=>{if(o.oz==null)o.oz=0;o.oz+=(o.tz-o.oz)*.2;o.H.position.set(o.wx,0,o.wz+o.oz)});pos.length=0;list.forEach(o=>pos.push([o.lx,o.sy,o.wz+o.oz]));
    balls.forEach((b,i)=>{const c=I.multiply(b.getScreenCTM()),x=c.e,y=c.f;let best=null;pos.forEach(q=>{const d=Math.abs(q[0]-x);if(Math.abs(q[1]-y)<70&&(!best||d<best[0]))best=[d,q]});const B=BL[i];
     if(best&&best[0]<26){const q=best[1];B.position.set(X0+(x-150)*K,Math.max(.14,(q[1]-y)*K),q[2]+.25)}else B.position.set(X0+(x-150)*K,.14,Z0+(y-140)*.055);B.rotation.y=Math.PI/2});
-   const want=new T.Vector3(X0,1.75,Z0+7.6);if(!cam)cam=want.clone();cam.lerp(want,.1);s.cam.position.copy(cam);s.cam.lookAt(X0,.75,Z0);s.sun.position.set(X0+6,18,Z0+12);s.sun.target.position.set(X0,0,Z0)}},
+   let fx=0,fn=0;list.forEach(o=>{if(o.ref)return;const w=o.mv&&!o.lying?2:1;fx+=o.wx*w;fn+=w});const cxT=fn?X0+clamp((fx/fn-X0)*.55,-2.2,2.2):X0;if(cam==null)cam={p:new T.Vector3(cxT,1.75,Z0+7.6),l:cxT};cam.l+=(cxT-cam.l)*.04;cam.p.lerp(new T.Vector3(cam.l,1.75,Z0+7.6),.06);s.cam.position.copy(cam.p);s.cam.lookAt(cam.l,.75,Z0);s.sun.position.set(cam.l+6,18,Z0+12);s.sun.target.position.set(cam.l,0,Z0)}},
  // ---- Scrum: reads the 2D packs (#mL, #mR), scrum-half (#m9) and ball (#mb) ----
  scrumSet(g,s){const T=THREE,[a1,a2]=kitC(g.my.t),[b1,b2]=kitC(g.op.t),X=-19,Z=-8,L=[],Rr=[];
   const F=[[-.42,-.55,1],[-.42,0,2],[-.42,.55,3],[-1.12,-.28,4],[-1.12,.28,5],[-1.02,-.86,6],[-1.02,.86,7],[-1.82,0,8]];
@@ -1250,7 +1251,7 @@ function maulIntro(g,def,done){const pk=def?clamp(g.op.pack/g.my.pack,.8,1.25):c
   g.introPick=pickIt;g.ci=setInterval(()=>{const l=1.8-(performance.now()-t0)/1000;if(l<=0){pickIt(def?'shove':'secure')}else call(l.toFixed(1))},100)},1100)}
 function mgMaul(g,o){g.m=10;g.ph=0;g.sw=0;g.lean=null;g.view='side';const peel=g.info.ch==='peel',rate=.34*clamp(g.my.pack/g.op.pack,.8,1.25),drain=1.05*clamp(g.op.pack/g.my.pack,.8,1.25);
  const ctl=`<div class="mgctl" id="mlctl"><button data-mgsw="l">⟵ Swing left</button><button class="push" data-mgpush="1">PUSH!</button><button data-mgsw="r">Swing right ⟶</button><button class="vw" data-mgview="1">Camera: side-on (tap to change)</button></div>`;
- $('#lctl').innerHTML=mgPanel(o.title,maulViews(g)+`<div class="call" id="mgcall" style="top:4%;font-size:26px">Bind...</div><div class="tl" style="top:auto;bottom:3%"><span id="mgmt">10 m to go</span><span>${esc(g.op.t.n)}</span></div>`,'Tap PUSH (or the picture) fast. Watch where they load their weight and swing the other way.').replace('<div class="row"><button data-act="mgauto">',ctl+'<div class="row"><button data-act="mgauto">');M3.mount('maul',g);
+ $('#lctl').innerHTML=mgPanel(o.title,maulViews(g)+`<div class="call" id="mgcall" style="top:4%;font-size:26px">Bind...</div><div class="tl" style="top:auto;bottom:3%"><span id="mgmt">10 m to go</span><span>${esc(g.op.t.n)}</span></div>`,'Tap PUSH (or the picture) fast. Watch where they load their weight, then swipe the picture left or right to swing the other way.').replace('<div class="row"><button data-act="mgauto">',ctl+'<div class="row"><button data-act="mgauto">');M3.mount('maul',g);
  g.t0=performance.now();g.tGo=g.t0+99999;const msg=t=>{const e=$('#mglean');if(e)e.textContent=t};
  maulIntro(g,0,r=>{if(g.dead)return;if(r==='ripped'){g.ph=2;mgMsg('Their jumper rips it off yours! Turnover.');g.to=setTimeout(()=>mgDone(.2),1600);return}g.m=clamp(g.m-r,4,12);g.ph=0;g.t0=performance.now()-700;g.tGo=performance.now()+600});
  g.tap=t=>{if(g.ph===1){g.m-=rate*(peel?.8:1);if(!g.pt||t-g.pt>350){g.pt=t}}};
@@ -1600,7 +1601,7 @@ function mgMaulD(g){const my=g.my,op=g.op,gg={my:op,op:my},pk=clamp(op.pack/my.p
    if(left<=0){g.ph='res';const m=g.m;if(m>=6)return end(1,'stopped','Stopped dead! Use it or lose it. Scrum to you!');if(m>=2)return end(.6,'held','You hold it. They have to recycle.');return end(.4,'held','Held right on your line!')}}
   maulDraw(g);g.raf=requestAnimationFrame(loop)};g.raf=requestAnimationFrame(loop)}
 function tackleRead(g,i){const hold=i.ch==='hold';g.ph='read';
- $('#lctl').innerHTML=mgPanel(`${i.who} has broken through!`,sceneTackle(g)+`<div class="call" id="mgcall" style="top:6%;font-size:22px;color:#fff;text-shadow:0 1px 3px #000">Read his feet...</div>`,'Watch the runner. Press the way he really steps. Watch for the dummy!').replace('<div class="row"><button data-act="mgauto">','<div class="mgctl" style="grid-template-columns:1fr 1fr"><button data-mgsw="in">⬆ He steps inside</button><button data-mgsw="out">He steps outside ⬇</button></div><div class="row"><button data-act="mgauto">');
+ $('#lctl').innerHTML=mgPanel(`${i.who} has broken through!`,sceneTackle(g)+`<div class="call" id="mgcall" style="top:6%;font-size:22px;color:#fff;text-shadow:0 1px 3px #000">Read his feet...</div>`,'Watch the runner. Press (or swipe up/down) the way he really steps. Watch for the dummy!').replace('<div class="row"><button data-act="mgauto">','<div class="mgctl" style="grid-template-columns:1fr 1fr"><button data-mgsw="in">⬆ He steps inside</button><button data-mgsw="out">He steps outside ⬇</button></div><div class="row"><button data-act="mgauto">');
  const call=t=>{const e=$('#mgcall');if(e)e.textContent=t};const d1=R()<.5?'in':'out',dummy=R()<.38,fin=dummy?(d1==='in'?'out':'in'):d1,nm=d=>d==='in'?'INSIDE':'OUTSIDE';let tFin=0,r=null;
  setTimeout(()=>{fcl('fr','run');fmv('fr',236,124,1300);fmv('fb',228,107,1300)},40);
  g.to=setTimeout(()=>{if(g.dead)return;call(`He shapes ${nm(d1)}...`);fmv('fr',230,d1==='in'?118:130,250);fmv('fb',222,d1==='in'?101:113,250);
@@ -2727,6 +2728,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
 });
 document.addEventListener('click',e=>{const b=e.target.closest('.m3b');if(!b)return;e.stopPropagation();const on=b.dataset.m3==='on';try{localStorage.setItem('rugbymgr.3d',on?'on':'off')}catch(x){}M3.toggle(on)},true);
 document.addEventListener('pointerdown',e=>{if(!MG)return;const b=e.target.closest('[data-mgpush],[data-mgsw]');if(b){e.preventDefault();MG._pd=window._mgpd=performance.now();if(b.dataset.mgpush&&MG.tap)MG.tap(performance.now());else if(b.dataset.mgsw&&MG.swing)MG.swing(b.dataset.mgsw);return}if(MG.tap&&e.target.closest('#mgz')&&!e.target.closest('.m3b')){e.preventDefault();MG.tap(performance.now())}});
+// swipe on the picture: left/right swings (maul, scrum wheel), up/down picks inside/outside (tackle read)
+let _sw0=null;document.addEventListener('pointerdown',e=>{const z=e.target.closest('#mgz');_sw0=z&&MG&&MG.swing?{x:e.clientX,y:e.clientY,t:performance.now()}:null},true);
+document.addEventListener('pointerup',e=>{if(!_sw0||!MG||!MG.swing)return;const dx=e.clientX-_sw0.x,dy=e.clientY-_sw0.y,dt=performance.now()-_sw0.t;_sw0=null;if(dt>700)return;
+ let d=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2)d=dx<0?'l':'r';else if(Math.abs(dy)>40&&Math.abs(dy)>Math.abs(dx)*1.2)d=dy<0?'in':'out';if(!d)return;
+ const b=document.querySelector(`[data-mgsw="${d}"]`);if(!b)return;MG._pd=window._mgpd=performance.now();MG.swing(d);const z=$('#mgz');if(z){z.classList.remove('swf');void z.offsetWidth;z.classList.add('swf');z.dataset.swd=d}},true);
 // stop pinch and double-tap zoom on phones (iOS ignores user-scalable in some modes)
 ['gesturestart','gesturechange','gestureend'].forEach(k=>document.addEventListener(k,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
