@@ -253,6 +253,9 @@ const M3={R:null,cv:null,run:0,mat:{},geo:{},stad:null,fail:0,
   Object.assign(P.userData,{lA,lB,aA,aB,head,ph:Math.random()*6});
   const shd=new T.Mesh(M3.g('shd',()=>new T.CircleGeometry(.4,16)),M3.m('#000',{transparent:true,opacity:.22,depthWrite:false}));shd.rotation.x=-Math.PI/2;shd.position.y=.01;P.add(shd);
   return P},
+ burst(s,x,z){const T=THREE;M3.bl=M3.bl||[];const g=M3.g('dust',()=>new T.SphereGeometry(.035,5,4)),cols=['#3f7a37','#5a8f45','#8a7a55','#6b5a3a'];
+  for(let i=0;i<12;i++){const m=new T.Mesh(g,M3.m(cols[i%4]));m.position.set(x+(Math.random()-.5)*.3,.05,z+(Math.random()-.5)*.3);m.userData.v=[(Math.random()-.5)*2.2,1.4+Math.random()*1.8,(Math.random()-.5)*2.2];m.userData.t=performance.now();s.act.add(m);M3.bl.push(m)}},
+ burstTick(){if(!M3.bl||!M3.bl.length)return;const n=performance.now();M3.bl=M3.bl.filter(m=>{const e=(n-m.userData.t)/1000;if(e>.7||!m.parent){if(m.parent)m.parent.remove(m);return false}const v=m.userData.v;m.position.set(m.position.x+v[0]*.016,Math.max(.03,m.position.y+(v[1]-9.8*e)*.016),m.position.z+v[2]*.016);m.scale.setScalar(1-e);return true})},
  skinMat(c){const k='S'+c;if(!M3.mat[k]){const col=new THREE.Color(c).convertSRGBToLinear();M3.mat[k]=new THREE.MeshStandardMaterial({color:col,roughness:.68,metalness:0,emissive:col.clone().multiplyScalar(.12)})}return M3.mat[k]},
  jerMat(c1,c2,hoop){const k='J'+c1+c2+hoop;if(M3.mat[k])return M3.mat[k];const cv=document.createElement('canvas');cv.width=64;cv.height=128;const x=cv.getContext('2d');x.fillStyle=c1;x.fillRect(0,0,64,128);
   if(hoop){x.fillStyle=c2;[38,58].forEach(y=>x.fillRect(0,y,64,9))}x.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<64;i+=4)x.fillRect(i,0,1,128);
@@ -315,14 +318,14 @@ const M3={R:null,cv:null,run:0,mat:{},geo:{},stad:null,fail:0,
   sv.querySelectorAll('[data-k]').forEach((el,i)=>{const [c1,c2]=el.dataset.k.split(','),ref=c1==='#111'&&c2==='#ddd'||c1==='#111'&&c2==='#111';const P=M3.player(c1,c2,{shorts:ref?'#151515':shortsOf(c1,c2),hoops:!ref,skin:['#e0ac84','#c68c62','#8d5a3b','#f0c8a6'][i%4],hair:['#2a1d14','#6b4a2a','#111','#b58a4c'][i%4],num:ref?0:1+(i*3)%15});const H=M3.hold(P);s.act.add(H);list.push({el,H,P,bent:!!el.dataset.bent,ref})});
   const balls=[...sv.querySelectorAll('g.spin')].map(e=>e.closest('g.w')).filter(Boolean),BL=balls.map(()=>{const b=M3.ball();s.act.add(b);return b});
   const m=sv.outerHTML.match(/M(\d+) 52 V160/);if(m){const x=X0+(+m[1]-150)*K;const ln=new T.Mesh(new T.PlaneGeometry(.12,14),new T.MeshBasicMaterial({color:'#fff'}));ln.rotation.x=-Math.PI/2;ln.position.set(x,.015,Z0);s.act.add(ln);const dir=+m[1]>150?1:-1;const ig=new T.Mesh(new T.PlaneGeometry(4,14),new T.MeshBasicMaterial({color:'#2f7a3d',transparent:true,opacity:.6}));ig.rotation.x=-Math.PI/2;ig.position.set(x+dir*2.06,.012,Z0);s.act.add(ig)}
-  const inv=()=>{const b=sv.getScreenCTM();return b?b.inverse():null};let cam=null;
+  const inv=()=>{const b=sv.getScreenCTM();return b?b.inverse():null};let cam=null;const fx={shake:0};
   return t=>{const I=inv();if(!I)return;const pos=[];
    const ROT={dive:-70,diveb:70,down:-88,downb:88,wrap:34,wrapb:-34,bend:-38,lean:-14},CON={wrap:1,wrapb:1,dive:1,diveb:1,down:1,downb:1};
    list.forEach(o=>{const c=I.multiply(o.el.getScreenCTM()),x=c.e,y=c.f,det=c.a*c.d-c.b*c.c,fl=det<0,rot=(fl?Math.atan2(-c.b,-c.a):Math.atan2(c.b,c.a))*180/Math.PI,sa=fl?-1:1;
     // the 2D figure faces right unless mirrored; running players face the way they move; leaning/diving players face where their head goes
     const cl=o.bent?'bent':((o.el.getAttribute('class')||'').replace('fg','').trim()||'');const dx=o.lx==null?0:x-o.lx;o.lx=x;if(Math.abs(dx)>.35)o.mv=Math.sign(dx);
     let face=sa;if(cl==='run'&&o.mv)face=o.mv;const r=ROT[cl];if(r!=null){const vs=Math.sign(r)*sa;face=(cl==='down'||cl==='downb')?-vs:vs}
-    let lie=0,py=0;const P=o.P;o.con=!!CON[cl]||cl==='bent'||cl==='bend'||cl==='push';o.lying=false;
+    let lie=0,py=0;const P=o.P;const hitNow=(cl==='wrap'||cl==='dive'||cl==='diveb')&&o.pcl!==cl&&o.pcl!=='wrap';o.pcl=cl;if(hitNow&&o.wx!=null){fx.shake=performance.now();M3.burst(s,o.wx+(face>0?.5:-.5),o.wz+(o.oz||0))}o.con=!!CON[cl]||cl==='bent'||cl==='bend'||cl==='push';o.lying=false;
     if(Math.abs(rot)>60){lie=-1.5;face=(rot>0)===fl?-1:1;py=.12;o.lying=true;M3.pose(P,{arms:'side'},t)}
     else if(cl==='bent')M3.pose(P,{lean:1.05,arms:'bind',crouch:.45},t);
     else if(cl==='run')M3.pose(P,{arms:'run',step:.7,spd:13,lean:.18},t);
@@ -340,7 +343,7 @@ const M3={R:null,cv:null,run:0,mat:{},geo:{},stad:null,fail:0,
    list.forEach(o=>{if(o.oz==null)o.oz=0;o.oz+=(o.tz-o.oz)*.2;o.H.position.set(o.wx,0,o.wz+o.oz)});pos.length=0;list.forEach(o=>pos.push([o.lx,o.sy,o.wz+o.oz]));
    balls.forEach((b,i)=>{const c=I.multiply(b.getScreenCTM()),x=c.e,y=c.f;let best=null;pos.forEach(q=>{const d=Math.abs(q[0]-x);if(Math.abs(q[1]-y)<70&&(!best||d<best[0]))best=[d,q]});const B=BL[i];
     if(best&&best[0]<26){const q=best[1];B.position.set(X0+(x-150)*K,Math.max(.14,(q[1]-y)*K),q[2]+.25)}else B.position.set(X0+(x-150)*K,.14,Z0+(y-140)*.055);B.rotation.y=Math.PI/2});
-   let fx=0,fn=0;list.forEach(o=>{if(o.ref)return;const w=o.mv&&!o.lying?2:1;fx+=o.wx*w;fn+=w});const cxT=fn?X0+clamp((fx/fn-X0)*.55,-2.2,2.2):X0;if(cam==null)cam={p:new T.Vector3(cxT,1.75,Z0+7.6),l:cxT};cam.l+=(cxT-cam.l)*.04;cam.p.lerp(new T.Vector3(cam.l,1.75,Z0+7.6),.06);s.cam.position.copy(cam.p);s.cam.lookAt(cam.l,.75,Z0);s.sun.position.set(cam.l+6,18,Z0+12);s.sun.target.position.set(cam.l,0,Z0)}},
+   let fx=0,fn=0;list.forEach(o=>{if(o.ref)return;const w=o.mv&&!o.lying?2:1;fx+=o.wx*w;fn+=w});const cxT=fn?X0+clamp((fx/fn-X0)*.55,-2.2,2.2):X0;if(cam==null)cam={p:new T.Vector3(cxT,1.75,Z0+7.6),l:cxT};cam.l+=(cxT-cam.l)*.04;cam.p.lerp(new T.Vector3(cam.l,1.75,Z0+7.6),.06);s.cam.position.copy(cam.p);{const k=(performance.now()-fx.shake)/260;if(k<1){const a=(1-k)*.06;s.cam.position.x+=Math.sin(k*40)*a;s.cam.position.y+=Math.cos(k*33)*a*.7}}s.cam.lookAt(cam.l,.75,Z0);M3.burstTick();s.sun.position.set(cam.l+6,18,Z0+12);s.sun.target.position.set(cam.l,0,Z0)}},
  // ---- Scrum: reads the 2D packs (#mL, #mR), scrum-half (#m9) and ball (#mb) ----
  scrumSet(g,s){const T=THREE,[a1,a2]=kitC(g.my.t),[b1,b2]=kitC(g.op.t),X=-19,Z=-8,L=[],Rr=[];
   const F=[[-.42,-.55,1],[-.42,0,2],[-.42,.55,3],[-1.12,-.28,4],[-1.12,.28,5],[-1.02,-.86,6],[-1.02,.86,7],[-1.82,0,8]];
@@ -1621,7 +1624,10 @@ function restartSecure(g,q0){const z=$('#mgz');if(!z)return mgDone(q0);g.pos=q0>
   if(t-t0>1500){g.ph='end';const p=g.pos,q=p>=55?1:p>=35?.6:0;if(q>=1){fcl('rc','');fcl('ro','down');fmv('ro',176,152,300)}else if(q<.5){fmv('rb',176,150,300);fcl('rc','down')}mgMsg(q>=1?'Secured! Clean ball, and the chaser is on the floor.':q>0?'Scrappy, but you keep it.':'They rip it off you! Knock-on.');g.to=setTimeout(()=>mgDone(q),1700);return}}
   g.raf=requestAnimationFrame(loop)};g.raf=requestAnimationFrame(loop)}
 // ---- Mini-game scenes: the scrum and lineout close-ups move as you tap ----
-function kitC(t){return [t.c1||'#c00',t.c2&&t.c2.toLowerCase()!==String(t.c1).toLowerCase()?t.c2:'#fff']}
+function kitC0(t){return [t.c1||'#c00',t.c2&&t.c2.toLowerCase()!==String(t.c1).toLowerCase()?t.c2:'#fff']}
+function colD(a,b){const h=x=>{x=String(x||'#000').replace('#','');if(x.length===3)x=x.split('').map(c=>c+c).join('');const n=parseInt(x,16)||0;return[n>>16&255,n>>8&255,n&255]};const p=h(a),q=h(b);return Math.sqrt((p[0]-q[0])**2*.3+(p[1]-q[1])**2*.59+(p[2]-q[2])**2*.11)}
+// away side changes kit when the colours clash with the home side
+function kitC(t){const k=kitC0(t);try{const m=typeof live!=='undefined'&&live&&live.mine;if(m&&m.A&&m.H&&t===m.A.t&&m.H.t!==t){const h=kitC0(m.H.t);if(colD(k[0],h[0])<70){if(colD(k[1],h[0])>=90)return[k[1],k[0]];return colD('#f4f4f4',h[0])>=90?['#f4f4f4',k[0]]:['#1d1d1d',k[0]]}}}catch(e){}return k}
 function mBall(x,y,ms){const b=document.getElementById('mb');if(!b)return;b.style.setProperty('--sd',Math.round(ms)+'ms');b.style.transform=`translate(${x}px,${y}px)`}
 function mgScrumSVG(g){const [a1,a2]=kitC(g.my.t),[b1,b2]=kitC(g.op.t),rows=[[139,[-4,0,4]],[117,[-2,2]],[95,[-4,0,4]]];
  const pack=(side,c1,c2)=>{let h='';for(const [x,ys] of rows)for(const dy of ys){const sc=1+dy*.03;h+=`<g transform="translate(${side?300-x:x} ${74+dy}) scale(${(side?-1:1)*sc} ${sc})" opacity="${dy<0?.85:1}">${spBent(c1,c2)}</g>`}return h};
